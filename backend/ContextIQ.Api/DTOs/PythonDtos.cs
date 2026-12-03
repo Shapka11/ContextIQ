@@ -13,7 +13,8 @@ public sealed record PythonAnalysis(
     [property: JsonRequired] double Confidence,
     string[]? WantedCategories = null, string[]? ExcludedCategories = null,
     Dictionary<string, double[]>? Distributions = null, bool Uncertain = false,
-    bool HeuristicMetrics = true, string ModelVersion = "legacy", string IntentSource = "legacy");
+    bool HeuristicMetrics = true, string ModelVersion = "legacy", string IntentSource = "legacy",
+    Dictionary<string, double>? FusionWeights = null);
 public sealed record PythonVoice(string Transcript, double[]? Probabilities, PythonAudioFeatures Features,
     string ModelVersion, string AsrVersion, string Status);
 public sealed record PythonCatalogItem(
@@ -75,7 +76,9 @@ public static class PythonContract
         Tags(a.Themes, 30) &&
         (a.WantedCategories is null || a.WantedCategories.All(Categories.Contains)) &&
         (a.ExcludedCategories is null || a.ExcludedCategories.All(Categories.Contains)) &&
-        (a.Distributions is null || a.Distributions.Values.All(Probabilities));
+        (a.Distributions is null || a.Distributions.Values.All(Probabilities)) &&
+        (a.FusionWeights is null || a.FusionWeights.Count == 0 ||
+         a.FusionWeights.All(pair => (pair.Key is "text" or "voice") && Unit(pair.Value)) && Math.Abs(a.FusionWeights.Values.Sum() - 1) < .001);
 
     public static bool Catalog(PythonCatalogItem? i) =>
         i is not null &&

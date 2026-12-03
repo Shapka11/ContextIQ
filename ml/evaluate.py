@@ -19,7 +19,9 @@ from sklearn.preprocessing import StandardScaler
 
 from ml.artifacts import load_bundle
 from ml.data import HOME, ROOT
-from ml.features import mfcc_summary, resample, RATE
+from ml.features import mfcc_summary, resample, logmel_gain, RATE
+from ml.text_emotion import TextEmotionEnsemble
+from ml.artifacts import tokens_for
 from ml.train import AudioData, TextData, metrics, predict, read_rows, seed_all
 
 
@@ -53,7 +55,26 @@ def evaluate(asr_url=None):
             baseline.fit(extract(training), [r["emotion"] for r in training])
             base_predictions = baseline.predict(extract(test))
         tick = time.monotonic()
-        values = metrics(*predict(model, dataset, "cpu"))
+        if name == "text" and "textEmotion" in manifest:
+            ensemble=TextEmotionEnsemble(HOME/"models",manifest,tokenizer.get_vocab_size())
+            with torch.inference_mode():
+                probabilities=np.array([ensemble.predict(r["text"],torch.tensor([tokens_for(tokenizer,r["text"])])) for r in test])
+            values=metrics(np.log(probabilities.clip(1e-12)),np.array([r["emotion"] for r in test]))
+        elif name == "audio" and "audioInference" in manifest:
+            config=manifest["audioInference"]
+            probabilities=[]
+            norm=manifest["audioNormalization"]
+            with torch.inference_mode():
+                for x,_ in torch.utils.data.DataLoader(dataset,batch_size=32):
+                    mel=x.numpy()*norm["std"]+norm["mean"]
+                    branches=[]
+                    for gain in config["gains"]:
+                        features=torch.from_numpy((logmel_gain(mel,gain)-norm["mean"])/norm["std"])
+                        branches.append(torch.softmax(model(features)/config["temperature"],1).numpy())
+                    probabilities.extend(np.mean(branches,axis=0))
+            values=metrics(np.log(np.array(probabilities).clip(1e-12)),np.array([r["emotion"] for r in test]))
+        else:
+            values = metrics(*predict(model, dataset, "cpu"))
         values["baselineMacroF1"] = f1_score([r["emotion"] for r in test], base_predictions, average="macro", zero_division=0)
         values["cpuSecondsPerExample"] = (time.monotonic() - tick) / len(test)
         report["models"][name] = values
@@ -96,10 +117,11 @@ def word_errors(reference, hypothesis):
     return previous[-1], len(a)
 
 
-def evaluate_asr(base_url, limit=20):
+def evaluate_asr(base_url, limit=20, split="test"):
     import httpx
-    rows = [r for r in read_rows("audio") if r["split"] == "test" and r.get("transcript")][:limit]
+    rows = [r for r in read_rows("audio") if r["split"] == split and r.get("transcript")][:limit]
     errors, words, examples, durations = 0, 0, [], []
+    versions = set()
     for row in rows:
         samples, rate = sf.read(ROOT / row["path"], dtype="float32")
         normalized = resample(samples, rate)
@@ -112,12 +134,14 @@ def evaluate_asr(base_url, limit=20):
                               files={"file": ("voice.wav", raw.getvalue(), "audio/wav")})
         response.raise_for_status()
         durations.append(time.monotonic() - started)
-        transcript = response.json()["transcript"]
+        voice = response.json()
+        transcript = voice["transcript"]
+        versions.add(voice["asrVersion"])
         e, n = word_errors(row["transcript"], transcript)
         errors += e
         words += n
         examples.append({"id": row["id"], "reference": row["transcript"], "hypothesis": transcript})
-    return {"count": len(rows), "wer": errors / words if words else None,
+    return {"count": len(rows), "split": split, "asrVersions": sorted(versions), "wer": errors / words if words else None,
             "medianVoicePipelineSeconds": float(np.median(durations)) if durations else None,
             "examples": examples, "intentGroundTruthAvailable": False,
             "notice": "Dusha has speech transcripts and emotions, not ContextIQ intent labels; no intent accuracy is claimed."}

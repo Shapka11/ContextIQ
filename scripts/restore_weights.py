@@ -10,9 +10,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-FILES = {".local/ml/models/text.pt", ".local/ml/models/audio.pt", ".local/ml/models/tokenizer.json",
-         ".local/ml/models/manifest.json", ".local/asr/ggml-base.bin"}
-ASR_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+from ml.asr import MODELS, select_model
+from ml.artifacts import TEXT_EMOTION_FILES
+
+MODEL_FILES = {".local/ml/models/text.pt", ".local/ml/models/audio.pt", ".local/ml/models/tokenizer.json",
+               ".local/ml/models/manifest.json"}
+ASR_FILES = {".local/asr/" + artifact["file"] for artifact in MODELS.values()}
+FILES = MODEL_FILES | ASR_FILES | {".local/ml/models/" + name for name in TEXT_EMOTION_FILES}
+
+
+def archive_checksums(archive):
+    members = {m.name: m for m in archive.getmembers()}
+    member = members.get("WEIGHTS-SHA256.json")
+    if member is None or not member.isfile() or member.size > 65536:
+        raise ValueError("В архиве нет корректного манифеста контрольных сумм")
+    checksums = json.load(archive.extractfile(member))
+    names = set(checksums)
+    if not MODEL_FILES <= names or not names <= FILES or not names & ASR_FILES:
+        raise ValueError("Неожиданный состав архива весов")
+    return checksums, members
 
 
 def sha256(path):
@@ -26,8 +42,11 @@ def sha256(path):
 def validate(root):
     from ml.artifacts import load_bundle
     manifest, _, _, _ = load_bundle(root / ".local/ml/models")
-    if sha256(root / ".local/asr/ggml-base.bin") != ASR_SHA256:
-        raise ValueError("Неверная контрольная сумма Whisper base")
+    select_model(root / ".local/asr")
+    for model, artifact in MODELS.items():
+        path = root / ".local/asr" / artifact["file"]
+        if path.exists() and sha256(path) != artifact["sha256"]:
+            raise ValueError("Неверная контрольная сумма Whisper " + model)
     return manifest["version"]
 
 
@@ -36,12 +55,18 @@ def write_version(version):
 
 
 def restore(archive_path=None, force=False):
+    bundled = set()
+    if archive_path and Path(archive_path).is_file():
+        with tarfile.open(archive_path, "r:gz") as archive:
+            checksums, _ = archive_checksums(archive)
+            bundled = set(checksums)
     if not force:
         try:
             version = validate(ROOT)
-            write_version(version)
-            print("Готовые веса уже проверены:", version)
-            return version
+            if all((ROOT / name).is_file() for name in bundled):
+                write_version(version)
+                print("Готовые веса уже проверены:", version)
+                return version
         except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError):
             pass
     if not archive_path or not Path(archive_path).is_file():
@@ -50,14 +75,8 @@ def restore(archive_path=None, force=False):
     with tempfile.TemporaryDirectory(prefix="restore-", dir=ROOT / ".local") as staging:
         temporary = Path(staging)
         with tarfile.open(archive_path, "r:gz") as archive:
-            members = {m.name: m for m in archive.getmembers()}
-            checksums_member = members.get("WEIGHTS-SHA256.json")
-            if checksums_member is None or not checksums_member.isfile() or checksums_member.size > 65536:
-                raise ValueError("В архиве нет корректного манифеста контрольных сумм")
-            checksums = json.load(archive.extractfile(checksums_member))
-            if set(checksums) != FILES:
-                raise ValueError("Неожиданный состав архива весов")
-            for name in sorted(FILES):
+            checksums, members = archive_checksums(archive)
+            for name in sorted(checksums):
                 member = members.get(name)
                 if member is None or not member.isfile() or member.size > 300 * 1024 * 1024:
                     raise ValueError("Недопустимый файл весов: " + name)
@@ -69,7 +88,7 @@ def restore(archive_path=None, force=False):
                     raise ValueError("Повреждён файл: " + name)
         version = validate(temporary)
         # Validate everything before changing installed weights; promote manifest last.
-        for name in sorted(FILES - {".local/ml/models/manifest.json"}) + [".local/ml/models/manifest.json"]:
+        for name in sorted(set(checksums) - {".local/ml/models/manifest.json"}) + [".local/ml/models/manifest.json"]:
             target = ROOT / name
             target.parent.mkdir(parents=True, exist_ok=True)
             (temporary / name).replace(target)

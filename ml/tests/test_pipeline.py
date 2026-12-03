@@ -117,6 +117,7 @@ def test_silent_voice_does_not_call_asr_or_invent_emotion():
     local.manifest = {"version": "test-fixture"}
     features = AudioFeatures(duration_seconds=1, sample_rate=16000, rms=0, peak_amplitude=0,
                              dominant_frequency_hz=0, spectral_centroid_hz=0)
+    local.asr_version = "whisper-base"
     result = asyncio.run(local.voice(np.zeros(16000), 16000, features))
     assert result["status"] == "insufficient_data"
     assert result["transcript"] == "" and result["probabilities"] is None

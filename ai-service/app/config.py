@@ -18,6 +18,8 @@ class Settings:
     max_audio_seconds: float = 120.0
     models_dir: str = str(ROOT.parent / ".local/ml/models")
     asr_base_url: str = "http://asr:8080"
+    asr_model: str = "auto"
+    asr_models_dir: str = str(ROOT.parent / ".local/asr")
     ranking_mode: str = "formula"
 
     def __post_init__(self):
@@ -54,5 +56,7 @@ def load_settings(*, emotion_mode: str | None = None) -> Settings:
         max_audio_seconds=float(os.getenv("MAX_AUDIO_SECONDS", "120")),
         models_dir=os.getenv("MODELS_DIR", str(ROOT.parent / ".local/ml/models")),
         asr_base_url=os.getenv("ASR_BASE_URL", "http://asr:8080"),
+        asr_model=os.getenv("ASR_MODEL", "auto"),
+        asr_models_dir=os.getenv("ASR_MODELS_DIR", str(ROOT.parent / ".local/asr")),
         ranking_mode=os.getenv("RANKING_MODE", "formula"),
     )

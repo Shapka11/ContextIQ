@@ -31,3 +31,12 @@ def explicit_categories(text):
                     wanted.add(category)
                     recognized = True
     return sorted(wanted - excluded), sorted(excluded), recognized
+
+
+def denies_emotion(text, emotion):
+    """Abstain on an explicit denial; this does not assign another emotion."""
+    forms = {"angry":r"злюсь|сержусь|сердит\w*|раздражен\w*|в ярости|испытываю злость",
+             "sad":r"грустно|грущу|печально|печалюсь|расстроен\w*|огорчен\w*",
+             "happy":r"радуюсь|радостно|счастлив\w*|испытываю радость"}
+    pattern = forms.get(emotion)
+    return bool(pattern and re.search(r"\bне\s+(?:"+pattern+r")\b",text.casefold().replace("ё","е")))

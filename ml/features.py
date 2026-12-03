@@ -39,3 +39,9 @@ def logmel(samples):
 def mfcc_summary(samples):
     coefficients = dct(logmel(samples), axis=0, norm="ortho")[:20]
     return np.concatenate([coefficients.mean(1), coefficients.std(1)])
+
+
+def logmel_gain(mel, gain):
+    """Apply gain in log-power space without lifting the padded silence floor."""
+    floor = np.log(1e-8)
+    return np.where(mel > floor + 1e-5, np.maximum(mel + 2 * np.log(gain), floor), floor).astype(np.float32)

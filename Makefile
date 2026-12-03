@@ -22,7 +22,7 @@ evaluate:
 	$(VENV) -m ml.cli evaluate $(ARGS)
 
 asr-model:
-	$(VENV) -m ml.cli asr-model
+	$(VENV) -m ml.cli asr-model $(ARGS)
 
 up:
 	./start.sh
@@ -31,6 +31,7 @@ down:
 	docker compose --profile local down
 
 portable:
+	$(VENV) scripts/package_weights.py
 	$(PYTHON) scripts/package_portable.py
 
 test:

@@ -2,6 +2,8 @@ name: contextiq
 services:
   asr:
     profiles: [local]
+    environment:
+      ASR_MODEL: ${ASR_MODEL:-auto}
     build:
       context: .
       dockerfile: asr/Dockerfile
@@ -41,10 +43,13 @@ services:
       MODELS_DIR: /models
       MODELS_VERSION: ${MODELS_VERSION:-unversioned}
       ASR_BASE_URL: http://asr:8080
+      ASR_MODEL: ${ASR_MODEL:-auto}
+      ASR_MODELS_DIR: /asr-models
       RANKING_MODE: ${RANKING_MODE:-formula}
     ports: ["127.0.0.1:8000:8000"]
     volumes:
       - ./.local/ml/models:/models:ro
+      - ./.local/asr:/asr-models:ro
     networks: [contextiq]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]

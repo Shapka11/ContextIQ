@@ -26,6 +26,12 @@ class TextCNN(nn.Module):
         return {name: head(pooled) for name, head in self.heads.items()}
 
 
+class TextEmotionCNN(TextCNN):
+    """Separate emotion training leaves the deployed intent heads untouched."""
+    def forward(self, tokens):
+        return super().forward(tokens)["emotion"]
+
+
 class AudioCNN(nn.Module):
     def __init__(self):
         super().__init__()

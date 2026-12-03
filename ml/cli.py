@@ -3,7 +3,7 @@ import argparse
 
 def main():
     parser = argparse.ArgumentParser(description="ContextIQ local ML pipeline")
-    parser.add_argument("command", choices=["data", "train", "evaluate", "export-feedback", "train-ranker", "select-text", "select-audio", "asr-model"])
+    parser.add_argument("command", choices=["data", "train", "evaluate", "evaluate-asr", "export-feedback", "train-ranker", "select-text", "select-audio", "asr-model"])
     parser.add_argument("--task", choices=["text", "audio", "all"], default="all")
     parser.add_argument("--audio-limit", type=int, default=40000)
     parser.add_argument("--epochs", type=int, default=40)
@@ -16,11 +16,25 @@ def main():
     parser.add_argument("--threads", type=int, default=6)
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--asr-url", help="AI service URL for optional end-to-end WER evaluation")
+    parser.add_argument("--asr-model", choices=["base", "small-q5_1"], default="small-q5_1")
+    parser.add_argument("--asr-limit", type=int, default=20)
+    parser.add_argument("--asr-split", choices=["validation", "test"], default="test")
     parser.add_argument("--database", help="SQLite path or postgresql:// connection URL; read-only export")
     args = parser.parse_args()
-    if args.command == "asr-model":
+    if args.command == "evaluate-asr":
+        import json
+        from ml.data import HOME
+        from ml.evaluate import evaluate_asr
+        if args.asr_limit < 1:
+            parser.error("--asr-limit must be positive")
+        report = evaluate_asr(args.asr_url or "http://127.0.0.1:8000", args.asr_limit, args.asr_split)
+        path = HOME / "reports" / ("asr-" + args.asr_split + ".json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.command == "asr-model":
         from ml.data import download_asr
-        download_asr()
+        download_asr(args.asr_model)
     elif args.command == "data":
         from ml.data import prepare_text, prepare_audio
         if args.task in ("all", "text"):

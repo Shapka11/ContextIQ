@@ -34,7 +34,8 @@ def rank_candidates(request: RankRequest, limit: int | None = None) -> list[Rank
         theme_match = len(tags & themes) / len(themes) if themes else 0.5
         energy_match = 1 - abs(item.energy - analysis.energy)
         components = ScoreComponents(
-            mood_match=float(("happy" if request.goal == "change" else analysis.mood) in item.moods), preference_match=preference_match,
+            mood_match=(.5 if analysis.uncertain and request.goal == "support" else
+                        float(("happy" if request.goal == "change" else analysis.mood) in item.moods)), preference_match=preference_match,
             context_match=(energy_match + theme_match) / 2, novelty=float(item.id not in seen),
         )
         if themes:
@@ -56,13 +57,15 @@ def rank_candidates(request: RankRequest, limit: int | None = None) -> list[Rank
         matched_profile = sorted(tags & (canonical(preferences.tags) | positive_learned))
         if matched_profile:
             tag = matched_profile[0]
+            text = (f"Раньше тебе нравилось похожее: {TAG_LABELS.get(tag, tag)}."
+                    if tag in positive_learned else f"В твоих интересах: {TAG_LABELS.get(tag, tag)}.")
             reasons.append(ExplanationReason(type="profile", basis=tag,
-                                             text=f"Раньше тебе нравилось похожее: {TAG_LABELS.get(tag, tag)}."))
+                                             text=text))
         if components.mood_match == 1:
             basis = "happy" if request.goal == "change" else str(analysis.mood)
             text = "Подходит цели изменить настроение." if request.goal == "change" else "Подходит текущему состоянию."
             reasons.append(ExplanationReason(type="goal", basis=basis, text=text))
-        if energy_match >= .8:
+        if energy_match >= .8 and not analysis.uncertain:
             reasons.append(ExplanationReason(type="energy", basis=f"{item.energy:.2f}",
                                              text="Темп близок к выбранному состоянию."))
         if item.id not in seen and len(reasons) < 3:

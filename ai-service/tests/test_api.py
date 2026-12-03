@@ -64,7 +64,7 @@ def test_rank_endpoint(client, catalog):
     body = {"analysis":analysis, "preferences":{"categories":["music"], "tags":["relax"]}, "candidates":catalog}
     response = client.post("/internal/rank", json=body)
     assert response.status_code == 200
-    assert len(response.json()) == 5
+    assert len(response.json()) == len(catalog)
     assert "moodMatch" in response.json()[0]["components"]
     assert response.json() == client.post("/internal/rank", json=body).json()
     body["analysis"]["energy"] = 10

@@ -14,6 +14,7 @@ import requests
 
 from ml.artifacts import digest
 from ml.models import CATEGORIES
+from ml.asr import DEFAULT_MODEL, MODELS
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / ".local/ml"
@@ -25,18 +26,19 @@ SOURCES = {
 }
 
 
-def download_asr():
-    path = ROOT / ".local/asr/ggml-base.bin"
-    expected = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+def download_asr(model=DEFAULT_MODEL):
+    artifact = MODELS[model]
+    path = ROOT / ".local/asr" / artifact["file"]
+    expected = artifact["sha256"]
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         if digest(path) != expected:
             raise ValueError("Existing Whisper weights have an unexpected checksum")
-        print("Whisper base is already downloaded and verified")
+        print(f"Whisper {model} is already downloaded and verified")
         return
     temporary = path.with_suffix(".bin.part")
     offset = temporary.stat().st_size if temporary.exists() else 0
-    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin"
+    url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/" + artifact["file"]
     with requests.get(url, stream=True, timeout=(30, 120), headers={"Range": f"bytes={offset}-"} if offset else {}) as response:
         response.raise_for_status()
         with temporary.open("ab" if offset and response.status_code == 206 else "wb") as out:
@@ -45,7 +47,7 @@ def download_asr():
     if digest(temporary) != expected:
         raise ValueError("Whisper checksum mismatch; the partial file was not promoted")
     temporary.replace(path)
-    (path.parent / "manifest.json").write_text(json.dumps({"model": "whisper-base-multilingual", "url": url, "sha256": expected}, indent=2))
+    (path.parent / (model + ".json")).write_text(json.dumps({"model": "whisper-" + model, "url": url, "sha256": expected}, indent=2))
 
 
 def download(name):

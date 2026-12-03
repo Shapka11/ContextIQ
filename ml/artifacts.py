@@ -6,6 +6,8 @@ import torch
 
 from ml.models import AudioCNN, TextCNN, EMOTIONS, CATEGORIES, SCHEMA_VERSION
 
+TEXT_EMOTION_FILES = ("text-emotion.pt", "text-linear.json", "text-linear.npz")
+
 
 def tokens_for(tokenizer, text):
     ids = tokenizer.encode(text).ids[:256] or [1]
@@ -27,7 +29,7 @@ def load_bundle(directory):
         raise ValueError("Incompatible ML artifact schema or labels")
     if not manifest.get("trained"):
         raise ValueError("Untrained artifacts cannot be served")
-    for filename in ("text.pt", "audio.pt", "tokenizer.json"):
+    for filename in ("text.pt", "audio.pt", "tokenizer.json") + (TEXT_EMOTION_FILES if "textEmotion" in manifest else ()):
         if digest(root / filename) != manifest["sha256"][filename]:
             raise ValueError(f"Artifact checksum mismatch: {filename}")
     from tokenizers import Tokenizer

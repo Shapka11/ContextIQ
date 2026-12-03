@@ -207,6 +207,89 @@ public sealed class ApiTests
     }
 
     [Fact]
+    public async Task ActiveSession_NearExpiryIsExtendedAndReportedToBrowser()
+    {
+        using var app = new ApiFactory();
+        using var client = app.CreateClient();
+        var guest = await Guest(client);
+        await app.WithDb(async db =>
+        {
+            var session = await db.GuestSessions.SingleAsync();
+            session.ExpiresAt = DateTime.UtcNow.AddDays(1);
+            await db.SaveChangesAsync();
+        });
+        using var response = await client.GetAsync("/api/profile");
+        response.EnsureSuccessStatusCode();
+        var expires = DateTime.Parse(Assert.Single(response.Headers.GetValues("X-Session-Expires"))).ToUniversalTime();
+        Assert.True(expires > DateTime.UtcNow.AddDays(29));
+        await app.WithDb(async db =>
+        {
+            var session = await db.GuestSessions.SingleAsync();
+            Assert.Equal(guest.UserId, session.UserId);
+            Assert.Equal(expires, session.ExpiresAt);
+        });
+    }
+
+    [Fact]
+    public async Task Adaptation_UsesLatestRatingAndReplacesCorrectedIntent()
+    {
+        using var app = new ApiFactory();
+        using var client = app.CreateClient();
+        await Guest(client);
+        var result = await CheckIn(client);
+        var recommendation = result.Recommendations[0];
+        (await client.PostAsJsonAsync("/api/feedback", new { recommendationId = recommendation.Id, rating = 1 })).EnsureSuccessStatusCode();
+        await CheckIn(client);
+        Assert.Equal(1.0, app.Python.LastRank!.Preferences.CategoryWeights![recommendation.Item.Category]);
+        (await client.PostAsJsonAsync("/api/feedback", new { recommendationId = recommendation.Id, rating = -1 })).EnsureSuccessStatusCode();
+        await CheckIn(client);
+        Assert.Equal(-1.0, app.Python.LastRank!.Preferences.CategoryWeights![recommendation.Item.Category]);
+        foreach (var tag in recommendation.Item.Tags)
+            Assert.Equal(-1.0, app.Python.LastRank.Preferences.TagWeights![tag.ToLowerInvariant()]);
+        var correctedCategory = recommendation.Item.Category == "activity" ? "book" : "activity";
+        foreach (var category in new[] { "music", correctedCategory })
+            (await client.PutAsJsonAsync($"/api/analysis-feedback/{result.MoodEntry.Id}", new
+            {
+                verdict = "corrected", mood = "happy", wantedCategories = new[] { category }
+            })).EnsureSuccessStatusCode();
+        await CheckIn(client);
+        Assert.Equal(1.0, app.Python.LastRank!.Preferences.CategoryWeights![correctedCategory]);
+        if (recommendation.Item.Category != "music")
+            Assert.False(app.Python.LastRank.Preferences.CategoryWeights.ContainsKey("music"));
+        await app.WithDb(async db =>
+        {
+            Assert.Equal(1, await db.Feedbacks.CountAsync());
+            Assert.Equal(1, await db.AnalysisFeedbacks.CountAsync());
+        });
+    }
+
+    [Fact]
+    public async Task PersonalExport_RejectsHiddenRatingsAndIsolatesUsersAndCorrections()
+    {
+        using var app = new ApiFactory();
+        using var owner = app.CreateClient();
+        using var other = app.CreateClient();
+        await Guest(owner);
+        await Guest(other);
+        var result = await CheckIn(owner);
+        var hiddenId = Guid.Empty;
+        await app.WithDb(async db => hiddenId = await db.Recommendations.Where(x => x.MoodEntryId == result.MoodEntry.Id && x.DisplayedAt == null)
+            .Select(x => x.Id).FirstAsync());
+        await Problem(await owner.PostAsJsonAsync("/api/feedback", new { recommendationId = hiddenId, rating = 1 }), HttpStatusCode.NotFound);
+        (await owner.PostAsJsonAsync("/api/feedback", new { recommendationId = result.Recommendations[0].Id, rating = 1 })).EnsureSuccessStatusCode();
+        (await owner.PutAsJsonAsync($"/api/analysis-feedback/{result.MoodEntry.Id}", new { verdict = "confirmed" })).EnsureSuccessStatusCode();
+        await Problem(await other.PutAsJsonAsync($"/api/analysis-feedback/{result.MoodEntry.Id}", new { verdict = "confirmed" }), HttpStatusCode.NotFound);
+        var export = await owner.GetFromJsonAsync<JsonElement>("/api/personal-data/export");
+        Assert.Single(export.GetProperty("recommendations").EnumerateArray());
+        Assert.Single(export.GetProperty("analysis").EnumerateArray());
+        var foreignExport = await other.GetFromJsonAsync<JsonElement>("/api/personal-data/export");
+        Assert.Empty(foreignExport.GetProperty("recommendations").EnumerateArray());
+        Assert.Empty(foreignExport.GetProperty("analysis").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync("/api/profile")).StatusCode);
+        await app.WithDb(async db => Assert.Empty(await db.AnalysisFeedbacks.ToArrayAsync()));
+    }
+
+    [Fact]
     public async Task ExpiredOrDeletedSession_IsUnauthorized()
     {
         using var app = new ApiFactory();

@@ -50,6 +50,7 @@ class MoodAnalysis(Contract):
     heuristic_metrics: bool = True
     model_version: str = "legacy"
     intent_source: str = "legacy"
+    fusion_weights: dict[Literal["text", "voice"], Unit] | None = None
 
 
 class AudioFeatures(Contract):

@@ -41,6 +41,28 @@ def test_explicit_comedy_outweighs_sad_mood_match():
     assert rank_candidates(RankRequest.model_validate(body))[0].id == "comedy"
 
 
+def test_profile_interest_does_not_claim_previous_likes():
+    candidate = {"id":"one", "title":"Test", "category":"music", "tags":["relax"], "moods":["stressed"], "energy":0.2}
+    body = payload([candidate])
+    reasons = rank_candidates(RankRequest.model_validate(body))[0].reasons
+    assert next(reason.text for reason in reasons if reason.type == "profile") == "В твоих интересах: спокойный отдых."
+    body["preferences"]["tagWeights"] = {"relax": 1.0}
+    reasons = rank_candidates(RankRequest.model_validate(body))[0].reasons
+    assert next(reason.text for reason in reasons if reason.type == "profile").startswith("Раньше тебе нравилось")
+
+
+def test_uncertain_analysis_does_not_reward_an_unreliable_emotion():
+    body = payload([
+        {"id":"happy", "title":"Positive", "category":"music", "tags":[], "moods":["happy"], "energy":.5},
+        {"id":"angry", "title":"Intense", "category":"music", "tags":[], "moods":["angry"], "energy":.5},
+    ])
+    body["analysis"].update(mood="happy", uncertain=True, themes=[])
+    result = rank_candidates(RankRequest.model_validate(body))
+    assert result[0].score == result[1].score
+    assert all(item.components.mood_match == .5 for item in result)
+    assert not any(reason.type in ("goal", "energy") for item in result for reason in item.reasons)
+
+
 def test_exact_score_and_novelty():
     candidate = {"id":"one", "title":"Test", "category":"music", "tags":["relax"], "moods":["stressed"], "energy":0.2}
     request = RankRequest.model_validate(payload([candidate]))
