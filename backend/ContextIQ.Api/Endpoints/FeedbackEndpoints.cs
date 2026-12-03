@@ -15,7 +15,7 @@ public static class FeedbackEndpoints
             if (input.Rating is not (-1 or 1) || input.RecommendationId == Guid.Empty)
                 throw ApiException.Invalid("recommendationId must be a UUID; rating must be 1 (like) or -1 (dislike).");
             var id = CurrentUser.Id(user);
-            if (!await db.Recommendations.AnyAsync(x => x.Id == input.RecommendationId && x.UserId == id, ct))
+            if (!await db.Recommendations.AnyAsync(x => x.Id == input.RecommendationId && x.UserId == id && x.DisplayedAt != null, ct))
                 throw new ApiException(404, "Recommendation not found", "No recommendation exists for the current user with this ID.");
             var feedbackId = Guid.NewGuid();
             var now = DateTime.UtcNow;

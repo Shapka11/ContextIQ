@@ -10,17 +10,35 @@ def payload(candidates):
             "preferences":{"categories":["music"], "tags":["relax"], "seenIds":[]}, "candidates":candidates}
 
 
-def test_catalog_and_top_five(catalog):
+def test_catalog_and_complete_ranking(catalog):
     assert len(catalog) >= 30
     assert {item["category"] for item in catalog} == {"movie", "music", "book", "activity"}
     request = RankRequest.model_validate(payload(catalog))
     result = rank_candidates(request)
-    assert len(result) == 5
+    assert len(result) == len(catalog)
     assert result[0].id == "music-01"
     assert [item.score for item in result] == sorted([item.score for item in result], reverse=True)
     for item in result:
         c = item.components
-        assert item.score == pytest.approx(0.4*c.mood_match + 0.3*c.preference_match + 0.2*c.context_match + 0.1*c.novelty, abs=1e-8)
+        assert item.score == pytest.approx(0.15*c.mood_match + 0.25*c.preference_match + 0.5*c.context_match + 0.1*c.novelty, abs=1e-8)
+
+
+def test_reasons_are_structured_and_grounded():
+    candidate = {"id":"one", "title":"Test", "category":"music", "tags":["jazz"], "moods":["stressed"], "energy":0.2}
+    body = payload([candidate])
+    body["analysis"]["themes"] = ["jazz"]
+    result = rank_candidates(RankRequest.model_validate(body))[0]
+    assert result.reasons[0].type == "request"
+    assert result.reasons[0].basis == "jazz"
+
+
+def test_explicit_comedy_outweighs_sad_mood_match():
+    body = payload([
+        {"id":"sad", "title":"Drama", "category":"movie", "tags":["drama"], "moods":["sad"], "energy":0.2},
+        {"id":"comedy", "title":"Comedy", "category":"movie", "tags":["comedy"], "moods":["happy"], "energy":0.5},
+    ])
+    body["analysis"].update(mood="sad", themes=["comedy"], wantedCategories=["movie"])
+    assert rank_candidates(RankRequest.model_validate(body))[0].id == "comedy"
 
 
 def test_exact_score_and_novelty():

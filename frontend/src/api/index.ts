@@ -1,4 +1,4 @@
-import type { AudioFeatures, CatalogItem, CheckInRequest, CheckInResponse, FeedbackRequest, FeedbackResponse, GuestSession, Health, HistoryResponse, Profile, ProfilePatch, VoiceInput } from '../types/api'
+import type { AnalysisFeedbackRequest, AnalysisFeedbackResponse, AudioFeatures, CatalogItem, Category, CheckInRequest, CheckInResponse, FeedbackRequest, FeedbackResponse, GuestSession, Health, HistoryResponse, Profile, ProfilePatch, RecommendationPage, VoiceInput } from '../types/api'
 import { http } from './http'
 
 export const sessionApi = { create: () => http<GuestSession>('/api/sessions/guest', { method: 'POST' }) }
@@ -9,6 +9,8 @@ export const profileApi = {
 }
 export const moodApi = {
   checkin: (input: CheckInRequest, signal?: AbortSignal) => http<CheckInResponse>('/api/checkins', { method: 'POST', body: JSON.stringify(input), signal }),
+  more: (moodEntryId: string, offset: number, category?: Category) => http<RecommendationPage>(`/api/checkins/${moodEntryId}/recommendations?offset=${offset}&limit=10${category ? `&category=${category}` : ''}`),
+  feedback: (moodEntryId: string, input: AnalysisFeedbackRequest) => http<AnalysisFeedbackResponse>(`/api/analysis-feedback/${moodEntryId}`, { method: 'PUT', body: JSON.stringify(input) }),
 }
 export const audioApi = {
   voice: (file: Blob, signal?: AbortSignal) => {

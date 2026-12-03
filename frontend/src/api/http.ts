@@ -45,6 +45,8 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
         problem.traceId,
       )
     }
+    const expiresAt = response.headers.get('X-Session-Expires')
+    if (expiresAt && session) sessionStore.set({ ...session, expiresAt })
     if (response.status === 204) return undefined as T
     return (await response.json()) as T
   } catch (error) {

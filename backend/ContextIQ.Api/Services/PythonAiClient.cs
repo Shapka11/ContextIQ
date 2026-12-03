@@ -49,7 +49,7 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
         var ids = input.Candidates.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
         var eligible = input.Candidates.Count(c => !(input.Analysis.ExcludedCategories ?? []).Contains(c.Category) &&
             ((input.Analysis.WantedCategories ?? []).Length == 0 || input.Analysis.WantedCategories!.Contains(c.Category)));
-        if (items.Length != Math.Min(5, eligible))
+        if (items.Length != eligible)
         {
             throw ApiException.Upstream();
         }
@@ -67,7 +67,7 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
             }
 
             if (!PythonContract.Unit(item.Score) || item.Score > previousScore ||
-                string.IsNullOrWhiteSpace(item.Explanation) || item.Explanation.Length > 2000)
+                item.Explanation is null || item.Explanation.Length > 2000)
             {
                 throw ApiException.Upstream();
             }
@@ -77,6 +77,14 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
                 !PythonContract.Unit(item.Components.PreferenceMatch) ||
                 !PythonContract.Unit(item.Components.ContextMatch) ||
                 !PythonContract.Unit(item.Components.Novelty))
+            {
+                throw ApiException.Upstream();
+            }
+
+            if (item.Reasons is null || item.Reasons.Length > 4 || item.Reasons.Any(reason =>
+                    reason.Type is not ("request" or "profile" or "goal" or "energy" or "novelty") ||
+                    string.IsNullOrWhiteSpace(reason.Basis) || reason.Basis.Length > 100 ||
+                    string.IsNullOrWhiteSpace(reason.Text) || reason.Text.Length > 300))
             {
                 throw ApiException.Upstream();
             }

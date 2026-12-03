@@ -22,6 +22,63 @@ namespace ContextIQ.Api.Data.Migrations.Postgres
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CorrectedMood")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<string>("ExcludedCategories")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("MoodEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OriginalAnalysisJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.PrimitiveCollection<string>("WantedCategories")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MoodEntryId", "UserId");
+
+                    b.HasIndex("UserId", "MoodEntryId")
+                        .IsUnique();
+
+                    b.ToTable("AnalysisFeedbacks");
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.CatalogItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -208,7 +265,13 @@ namespace ContextIQ.Api.Data.Migrations.Postgres
                     b.Property<Guid>("CatalogItemId")
                         .HasColumnType("uuid");
 
+                    b.Property<double>("ContextMatch")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DisplayedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Explanation")
@@ -218,6 +281,23 @@ namespace ContextIQ.Api.Data.Migrations.Postgres
 
                     b.Property<Guid>("MoodEntryId")
                         .HasColumnType("uuid");
+
+                    b.Property<double>("MoodMatch")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Novelty")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("PreferenceMatch")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ReasonsJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<double>("Score")
                         .HasColumnType("double precision");
@@ -239,6 +319,8 @@ namespace ContextIQ.Api.Data.Migrations.Postgres
                     b.HasIndex("MoodEntryId", "UserId");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "MoodEntryId", "Position");
 
                     b.ToTable("Recommendations", t =>
                         {
@@ -313,6 +395,22 @@ namespace ContextIQ.Api.Data.Migrations.Postgres
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("VoiceInputs");
+                });
+
+            modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
+                {
+                    b.HasOne("ContextIQ.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ContextIQ.Api.Models.MoodEntry", null)
+                        .WithMany()
+                        .HasForeignKey("MoodEntryId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ContextIQ.Api.Models.Feedback", b =>

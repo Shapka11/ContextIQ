@@ -82,7 +82,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins("http://localhost:5173")
     .AllowAnyHeader()
-    .AllowAnyMethod()));
+    .AllowAnyMethod()
+    .WithExposedHeaders("X-Session-Expires")));
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -182,6 +183,7 @@ personal.MapProfileEndpoints();
 personal.MapCheckInEndpoints();
 personal.MapAudioEndpoints();
 personal.MapFeedbackEndpoints();
+personal.MapAnalysisFeedbackEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

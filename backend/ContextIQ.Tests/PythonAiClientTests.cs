@@ -125,7 +125,8 @@ public sealed class PythonAiClientTests
             Assert.Equal("music-01", candidate.GetProperty("id").GetString());
             Assert.False(candidate.TryGetProperty("sourceId", out _));
             Assert.False(candidate.TryGetProperty("externalUrl", out _));
-            return PythonStub.Json(new[] { new PythonRankedItem("music-01", 0.8, new(1, 0.5, 0.5, 1), "explanation") });
+            return PythonStub.Json(new[] { new PythonRankedItem("music-01", 0.8, new(1, 0.5, 0.5, 1), "explanation",
+                [new("request", "music", "Requested category")]) });
         }));
         var result = await client.RankRecommendationsAsync(RankRequest(), default);
         Assert.Equal(0.8, Assert.Single(result).Score);

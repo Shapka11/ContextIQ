@@ -17,7 +17,8 @@ def allowed(path):
         return False
     if path.name.startswith(".env") and path.name != ".env.example":
         return False
-    return not path.name.endswith((".pyc", ".db", ".db-shm", ".db-wal", ".log", ".tmp"))
+    return not path.name.endswith((".pyc", ".db", ".db-shm", ".db-wal", ".sqlite", ".sqlite-shm", ".sqlite-wal",
+                                   ".sqlite3", ".sqlite3-shm", ".sqlite3-wal", ".log", ".tmp"))
 
 
 def package():

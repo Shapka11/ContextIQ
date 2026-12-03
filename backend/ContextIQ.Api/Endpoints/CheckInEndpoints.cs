@@ -16,6 +16,14 @@ public static class CheckInEndpoints
             .WithDescription("Пример: {\"text\":\"Я устал, хочу отдохнуть\",\"emoji\":\"😴\",\"state\":\"tired\",\"goal\":\"support\"}. Локальные модели анализируют текст и голос; эмодзи задаёт состояние явно. Для голоса передайте voiceInputId после POST /api/audio/voice.")
             .Produces<CheckInResponse>().ProducesProblem(400).ProducesProblem(502).ProducesProblem(503).RequireRateLimiting("ai");
 
+        api.MapGet("/checkins/{moodEntryId:guid}/recommendations", async (Guid moodEntryId, int? offset, int? limit,
+            string? category, ClaimsPrincipal user, RecommendationService service, CancellationToken token) =>
+            Results.Ok(await service.Page(CurrentUser.Id(user), moodEntryId, offset ?? 0, limit ?? 10, category, token)))
+            .WithName("GetMoreRecommendations").WithTags("Check-ins")
+            .WithSummary("Следующая страница сохранённой подборки")
+            .WithDescription("Не запускает повторный анализ и сохраняет исходный порядок. Карточка считается показанной только после выдачи этим API.")
+            .Produces<RecommendationPageResponse>().ProducesProblem(400).ProducesProblem(404);
+
         api.MapGet("/history", async (int? page, int? pageSize, ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>
         {
             var p = page ?? 1;

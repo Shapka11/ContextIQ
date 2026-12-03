@@ -17,6 +17,63 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.3");
 
+            modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CorrectedMood")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("ExcludedCategories")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MoodEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalAnalysisJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Verdict")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("WantedCategories")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MoodEntryId", "UserId");
+
+                    b.HasIndex("UserId", "MoodEntryId")
+                        .IsUnique();
+
+                    b.ToTable("AnalysisFeedbacks");
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.CatalogItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,7 +260,13 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                     b.Property<Guid>("CatalogItemId")
                         .HasColumnType("TEXT");
 
+                    b.Property<double>("ContextMatch")
+                        .HasColumnType("REAL");
+
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DisplayedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Explanation")
@@ -212,6 +275,23 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("MoodEntryId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("MoodMatch")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Novelty")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("PreferenceMatch")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("ReasonsJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<double>("Score")
@@ -234,6 +314,8 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                     b.HasIndex("MoodEntryId", "UserId");
 
                     b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "MoodEntryId", "Position");
 
                     b.ToTable("Recommendations", t =>
                         {
@@ -308,6 +390,22 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("VoiceInputs");
+                });
+
+            modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
+                {
+                    b.HasOne("ContextIQ.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ContextIQ.Api.Models.MoodEntry", null)
+                        .WithMany()
+                        .HasForeignKey("MoodEntryId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ContextIQ.Api.Models.Feedback", b =>

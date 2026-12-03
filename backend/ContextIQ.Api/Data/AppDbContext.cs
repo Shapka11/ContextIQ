@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<VoiceInput> VoiceInputs => Set<VoiceInput>();
+    public DbSet<AnalysisFeedback> AnalysisFeedbacks => Set<AnalysisFeedback>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -68,13 +69,28 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
             b.HasKey(x => x.Id);
             b.HasAlternateKey(x => new { x.Id, x.UserId });
             b.HasIndex(x => new { x.UserId, x.CreatedAt });
+            b.HasIndex(x => new { x.UserId, x.MoodEntryId, x.Position });
             b.HasIndex(x => new { x.MoodEntryId, x.CatalogItemId }).IsUnique();
             b.Property(x => x.Explanation).HasMaxLength(2000).IsRequired();
+            b.Property(x => x.ReasonsJson).HasMaxLength(2000).IsRequired();
             b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             b.HasOne<MoodEntry>().WithMany().HasForeignKey(x => new { x.MoodEntryId, x.UserId })
                 .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Cascade);
             b.HasOne(x => x.CatalogItem).WithMany().HasForeignKey(x => x.CatalogItemId).OnDelete(DeleteBehavior.Restrict);
             b.ToTable(t => t.HasCheckConstraint("CK_Recommendation_Score", "\"Score\" >= 0 AND \"Score\" <= 1"));
+        });
+        model.Entity<AnalysisFeedback>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => new { x.UserId, x.MoodEntryId }).IsUnique();
+            b.Property(x => x.OriginalAnalysisJson).IsRequired();
+            b.Property(x => x.ModelVersion).HasMaxLength(100).IsRequired();
+            b.Property(x => x.Verdict).HasMaxLength(20).IsRequired();
+            b.Property(x => x.CorrectedMood).HasMaxLength(20).IsRequired();
+            b.Property(x => x.Source).HasMaxLength(20).IsRequired();
+            b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<MoodEntry>().WithMany().HasForeignKey(x => new { x.MoodEntryId, x.UserId })
+                .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<Feedback>(b =>
         {

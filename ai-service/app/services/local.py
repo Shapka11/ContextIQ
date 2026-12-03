@@ -56,8 +56,7 @@ class LocalModels:
                 row.baseline_score = row.score
                 row.score = float(torch.sigmoid(self.ranker(torch.tensor([ranking_features(snapshot)], dtype=torch.float32)))[0])
                 row.ranking_version = "rank-mlp-v1"
-                row.explanation = "Обученная оценка соответствия контекста и контента; это не причинное объяснение."
-        return sorted(ranked, key=lambda r: (-r.score, r.id))[:5]
+        return sorted(ranked, key=lambda r: (-r.score, r.id))
 
     def analyze(self, request: AnalyzeRequest):
         distributions = {}

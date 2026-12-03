@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 namespace ContextIQ.Api.Services;
 
 public sealed class GuestAuthentication(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger,
-    UrlEncoder encoder, AppDbContext db) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    UrlEncoder encoder, AppDbContext db, IOptions<ContextIQ.Api.Configuration.SessionOptions> sessionOptions) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "GuestBearer";
     public static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
@@ -25,10 +25,16 @@ public sealed class GuestAuthentication(IOptionsMonitor<AuthenticationSchemeOpti
             return AuthenticateResult.Fail("Invalid session.");
         var hash = Hash(token);
         var now = DateTime.UtcNow;
-        var userId = await db.GuestSessions.Where(s => s.TokenHash == hash && s.ExpiresAt > now)
-            .Join(db.Users, s => s.UserId, u => u.Id, (s, u) => (Guid?)u.Id).SingleOrDefaultAsync(Context.RequestAborted);
-        if (userId is null) return AuthenticateResult.Fail("Invalid or expired session.");
-        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString())], SchemeName);
+        var session = await db.GuestSessions.SingleOrDefaultAsync(s => s.TokenHash == hash && s.ExpiresAt > now, Context.RequestAborted);
+        if (session is null || await db.Users.AnyAsync(user => user.Id == session.UserId, Context.RequestAborted) is false)
+            return AuthenticateResult.Fail("Invalid or expired session.");
+        if (session.ExpiresAt < now.AddDays(7))
+        {
+            session.ExpiresAt = now.AddDays(sessionOptions.Value.LifetimeDays);
+            await db.SaveChangesAsync(Context.RequestAborted);
+            Response.Headers["X-Session-Expires"] = session.ExpiresAt.ToString("O");
+        }
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString())], SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }
 

@@ -64,7 +64,7 @@ export function RecommendationCard({
             <span key={tag}>{tagLabel(tag)}</span>
           ))}
         </div>
-        <RecommendationExplanation text={recommendation.explanation} />
+        <RecommendationExplanation reasons={recommendation.reasons} components={recommendation.components} />
         <div className="recommendation-actions">
           <div>
             {([1, -1] as const).map((value, i) => (

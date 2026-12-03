@@ -63,11 +63,38 @@ export interface Recommendation {
   item: CatalogItem
   score: number
   explanation: string
+  reasons: { type: 'request' | 'profile' | 'goal' | 'energy' | 'novelty'; basis: string; text: string }[]
+  components: {
+    moodMatch: number
+    preferenceMatch: number
+    contextMatch: number
+    novelty: number
+  }
 }
 export interface CheckInResponse {
   moodEntry: MoodEntry
   recommendations: Recommendation[]
+  categoryCounts: Partial<Record<Category, number>>
+  hasMore: boolean
   catalogStatus?: 'live' | 'cached' | 'partial' | 'unavailable' | 'local'
+}
+export interface RecommendationPage {
+  items: Recommendation[]
+  total: number
+  hasMore: boolean
+}
+export interface AnalysisFeedbackRequest {
+  verdict: 'confirmed' | 'corrected'
+  mood?: Mood
+  wantedCategories?: Category[]
+  excludedCategories?: Category[]
+}
+export interface AnalysisFeedbackResponse extends AnalysisFeedbackRequest {
+  id: string
+  moodEntryId: string
+  mood: Mood
+  source: string
+  createdAt: string
 }
 export interface HistoryResponse {
   page: number

@@ -98,7 +98,8 @@ public sealed class ApiTests
         Assert.Equal("stressed", result.MoodEntry.Analysis.Mood);
         Assert.Equal("demo", result.MoodEntry.AnalysisMode);
         Assert.Equal(DateTimeKind.Utc, result.MoodEntry.CreatedAt.Kind);
-        Assert.Equal(5, result.Recommendations.Length);
+        Assert.Equal(10, result.Recommendations.Length);
+        Assert.True(result.HasMore);
         Assert.Equal(["music"], app.Python.LastRank!.Preferences.Categories);
         Assert.Equal(["relax"], app.Python.LastRank.Preferences.Tags);
         Assert.DoesNotContain(app.Python.LastRank.Candidates, c => c.Tags.Contains("rock"));
@@ -108,11 +109,12 @@ public sealed class ApiTests
             var mood = await db.MoodEntries.SingleAsync();
             Assert.Equal(guest.UserId, mood.UserId);
             Assert.Equal("Я устал", mood.Text);
-            Assert.Equal(5, await db.Recommendations.CountAsync(x => x.MoodEntryId == mood.Id && x.UserId == guest.UserId));
+            Assert.Equal(app.Python.LastRank.Candidates.Length, await db.Recommendations.CountAsync(x => x.MoodEntryId == mood.Id && x.UserId == guest.UserId));
+            Assert.Equal(10, await db.Recommendations.CountAsync(x => x.MoodEntryId == mood.Id && x.DisplayedAt != null));
             Assert.All(await db.Recommendations.ToArrayAsync(), r => Assert.InRange(r.Score, 0, 1));
         });
         await CheckIn(client, "Ещё запись");
-        Assert.Equal(5, app.Python.LastRank.Preferences.SeenIds.Length);
+        Assert.Equal(10, app.Python.LastRank.Preferences.SeenIds.Length);
     }
 
     [Fact]
@@ -149,6 +151,47 @@ public sealed class ApiTests
         await Guest(other);
         await Problem(await other.PostAsJsonAsync("/api/feedback", new { recommendationId = id, rating = 1 }), HttpStatusCode.NotFound);
         await Problem(await other.PostAsJsonAsync("/api/feedback", new { recommendationId = Guid.NewGuid(), rating = 1 }), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task RecommendationPagination_UsesStoredOrderAndMarksOnlyReturnedCardsDisplayed()
+    {
+        using var app = new ApiFactory();
+        using var client = app.CreateClient();
+        await Guest(client);
+        var result = await CheckIn(client);
+        var hiddenId = Guid.Empty;
+        await app.WithDb(async db => hiddenId = await db.Recommendations.Where(x => x.MoodEntryId == result.MoodEntry.Id && x.DisplayedAt == null)
+            .OrderBy(x => x.Position).Select(x => x.Id).FirstAsync());
+        await Problem(await client.PostAsJsonAsync("/api/feedback", new { recommendationId = hiddenId, rating = 1 }), HttpStatusCode.NotFound);
+        var page = await client.GetFromJsonAsync<RecommendationPageResponse>(
+            $"/api/checkins/{result.MoodEntry.Id}/recommendations?offset=10&limit=10");
+        Assert.NotNull(page);
+        Assert.Equal(10, page.Items.Length);
+        Assert.DoesNotContain(page.Items, item => result.Recommendations.Any(first => first.Id == item.Id));
+        Assert.Equal(1, app.Python.Paths.Count(path => path == "/internal/rank"));
+        await app.WithDb(async db => Assert.Equal(20,
+            await db.Recommendations.CountAsync(x => x.MoodEntryId == result.MoodEntry.Id && x.DisplayedAt != null)));
+    }
+
+    [Fact]
+    public async Task AnalysisFeedback_UpsertsCombinedLabelAndExportKeepsOriginalPrediction()
+    {
+        using var app = new ApiFactory();
+        using var client = app.CreateClient();
+        await Guest(client);
+        var result = await CheckIn(client);
+        (await client.PutAsJsonAsync($"/api/analysis-feedback/{result.MoodEntry.Id}", new { verdict = "confirmed" })).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync($"/api/analysis-feedback/{result.MoodEntry.Id}", new
+        {
+            verdict = "corrected", mood = "happy", wantedCategories = new[] { "music" }, excludedCategories = new[] { "movie" }
+        })).EnsureSuccessStatusCode();
+        var export = await client.GetFromJsonAsync<JsonElement>("/api/personal-data/export");
+        var row = Assert.Single(export.GetProperty("analysis").EnumerateArray());
+        Assert.Equal("combined", row.GetProperty("labelScope").GetString());
+        Assert.Equal("happy", row.GetProperty("combinedMood").GetString());
+        Assert.Contains("stressed", row.GetProperty("originalPrediction").GetString());
+        await app.WithDb(async db => Assert.Equal(1, await db.AnalysisFeedbacks.CountAsync()));
     }
 
     [Theory]

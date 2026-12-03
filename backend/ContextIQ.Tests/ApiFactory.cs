@@ -46,8 +46,9 @@ public sealed class PythonStub : HttpMessageHandler
                 LastRank = await request.Content!.ReadFromJsonAsync<PythonRankRequest>(ct);
                 Assert.NotNull(LastRank);
                 Assert.All(LastRank.Candidates, c => Assert.True(PythonContract.Catalog(c)));
-                var items = LastRank.Candidates.Take(5).Select((c, index) => new PythonRankedItem(
-                    UnknownRankId ? "unrequested-id" : c.Id, 0.9 - index * 0.01, new(1, 0.5, 0.8, 1), "Deterministic test ranking")).ToArray();
+                var items = LastRank.Candidates.Select((c, index) => new PythonRankedItem(
+                    UnknownRankId ? "unrequested-id" : c.Id, Math.Max(0, 0.99 - index * 0.01), new(1, 0.5, 0.8, 1),
+                    "Совпадает с тестовым контекстом.", [new("request", c.Category, "Совпадает с тестовым контекстом.")])).ToArray();
                 response = Json(items);
                 break;
             case "/internal/audio-features":

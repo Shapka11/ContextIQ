@@ -64,7 +64,14 @@ public sealed class Recommendation
     public CatalogItem CatalogItem { get; set; } = null!;
     public double Score { get; set; }
     public string Explanation { get; set; } = "";
+    public string ReasonsJson { get; set; } = "[]";
+    public double MoodMatch { get; set; }
+    public double PreferenceMatch { get; set; }
+    public double ContextMatch { get; set; }
+    public double Novelty { get; set; }
     public string SnapshotJson { get; set; } = "{}";
+    public int Position { get; set; }
+    public DateTime? DisplayedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

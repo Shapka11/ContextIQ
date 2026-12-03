@@ -53,7 +53,7 @@ JSON использует camelCase; неизвестные поля откло�
 |---|---|---|---|
 | GET | `/health` | — | status, textAnalysisMode, version |
 | POST | `/internal/analyze` | text, emoji | mood, energy, valence, themes, confidence |
-| POST | `/internal/rank` | analysis, preferences, candidates | До 5 результатов: id, score, components, explanation |
+| POST | `/internal/rank` | analysis, preferences, candidates | Полный стабильный рейтинг: id, score, components, structured reasons |
 | POST | `/internal/audio-features` | Multipart поле file | durationSeconds, sampleRate, rms, peakAmplitude, dominantFrequencyHz, spectralCentroidHz |
 
 Для анализа нужно хотя бы одно непустое поле: text до 8000 символов или emoji до 100. Настроения: happy, sad, stressed, excited, neutral. Категории: movie, music, book, activity.

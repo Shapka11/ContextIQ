@@ -105,7 +105,11 @@ export const demo = {
         item,
         score: 0.9 - i * 0.06,
         explanation: `Тестовый пример: ${item.tags.map((t) => (t === 'nature' ? 'природа' : 'спокойный отдых')).join(' и ')} перекликаются с темами фиксированного демо-сценария. Это не результат AI-анализа.`,
+        reasons: [{ type: 'request' as const, basis: item.tags[0], text: 'Совпадает с темой демо-запроса.' }],
+        components: { moodMatch: 1, preferenceMatch: .8, contextMatch: .8, novelty: 1 },
       })),
+      categoryCounts: Object.fromEntries(catalog.map(item => [item.category, 1])),
+      hasMore: false,
     }
   },
   feedback: async (input: FeedbackRequest): Promise<FeedbackResponse> => ({

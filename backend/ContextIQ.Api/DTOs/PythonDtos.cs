@@ -26,7 +26,8 @@ public sealed record PythonCatalogItem(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExternalUrl = null);
 public sealed record PythonDiscoveryRequest(string[] Categories, string[] Themes);
 public sealed record PythonDiscovery(PythonCatalogItem[] Items, string Status);
-public sealed record PythonPreferences(string[] Categories, string[] Tags, string[] SeenIds);
+public sealed record PythonPreferences(string[] Categories, string[] Tags, string[] SeenIds,
+    Dictionary<string, double>? CategoryWeights = null, Dictionary<string, double>? TagWeights = null);
 public sealed record PythonRankRequest(PythonAnalysis Analysis, PythonPreferences Preferences, PythonCatalogItem[] Candidates, string Goal = "support");
 public sealed record PythonComponents(
     [property: JsonRequired] double MoodMatch,
@@ -38,6 +39,7 @@ public sealed record PythonRankedItem(
     [property: JsonRequired] double Score,
     [property: JsonRequired] PythonComponents Components,
     [property: JsonRequired] string Explanation,
+    PythonExplanationReason[]? Reasons = null,
     double? BaselineScore = null, string RankingVersion = "formula-v2");
 public sealed record PythonAudioFeatures(
     [property: JsonRequired] double DurationSeconds,

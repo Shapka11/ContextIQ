@@ -23,7 +23,7 @@ def export_feedback(connection=None):
             'snapshot', r."SnapshotJson"::json, 'rating', f."Rating", 'ratedAt', f."CreatedAt"::text,
             'createdAt', r."SnapshotJson"::json ->> 'createdAt')
             FROM "Recommendations" r JOIN "Feedbacks" f ON f."RecommendationId" = r."Id"
-            AND f."UserId" = r."UserId" WHERE r."SnapshotJson" NOT IN ('', '{}')'''
+            AND f."UserId" = r."UserId" WHERE r."DisplayedAt" IS NOT NULL AND r."SnapshotJson" NOT IN ('', '{}')'''
         result = subprocess.run(["docker", "compose", "exec", "-T", "postgres", "psql", "-U", "contextiq", "-d", "contextiq", "-At", "-c", query],
                                 capture_output=True, text=True, encoding="utf-8", check=True)
         rows = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
@@ -34,7 +34,7 @@ def export_feedback(connection=None):
         return
     query = '''SELECT r."UserId", r."MoodEntryId", r."SnapshotJson", f."Rating", f."CreatedAt"
                FROM "Recommendations" r JOIN "Feedbacks" f ON f."RecommendationId" = r."Id"
-               AND f."UserId" = r."UserId" WHERE r."SnapshotJson" NOT IN ('', '{}') '''
+               AND f."UserId" = r."UserId" WHERE r."DisplayedAt" IS NOT NULL AND r."SnapshotJson" NOT IN ('', '{}') '''
     if connection.startswith("postgresql://"):
         import psycopg
         db = psycopg.connect(connection, options="-c default_transaction_read_only=on")

@@ -85,6 +85,8 @@ class Preferences(Contract):
     categories: list[Literal["movie", "music", "book", "activity"]] = Field(default_factory=list, max_length=4)
     tags: list[Tag] = Field(default_factory=list, max_length=50)
     seen_ids: list[Identifier] = Field(default_factory=list, max_length=10000)
+    category_weights: dict[str, float] = Field(default_factory=dict, max_length=4)
+    tag_weights: dict[str, float] = Field(default_factory=dict, max_length=100)
 
 
 class RankRequest(Contract):
@@ -108,10 +110,17 @@ class ScoreComponents(Contract):
     novelty: Unit
 
 
+class ExplanationReason(Contract):
+    type: Literal["request", "profile", "goal", "energy", "novelty"]
+    basis: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=300)
+
+
 class RankedItem(Contract):
     id: Identifier
     score: Unit
     components: ScoreComponents
     explanation: str
+    reasons: list[ExplanationReason] = Field(default_factory=list, max_length=4)
     baseline_score: Unit | None = None
     ranking_version: str = "formula-v2"

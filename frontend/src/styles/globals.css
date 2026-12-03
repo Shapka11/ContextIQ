@@ -3215,6 +3215,14 @@ html {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.analysis-feedback { padding: 16px 22px; margin: 12px 0; }
+.analysis-feedback > div { display: flex; gap: 8px; margin-top: 10px; }
+.analysis-feedback .analysis-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.analysis-editor > label, .analysis-editor fieldset { display: grid; gap: 6px; color: var(--muted); font-size: 11px; }
+.analysis-editor select { margin-top: 5px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
+.analysis-editor fieldset { border: 0; padding: 0; }
+.analysis-editor .button { align-self: end; }
+.load-more { display: flex; justify-content: center; margin: 22px 0; }
 .analysis-details { padding: 14px 0; color: var(--muted); font-size: 11px; line-height: 1.8; border-bottom: 1px solid var(--line); }
 .analysis-details summary { color: var(--purple); cursor: pointer; }
 .analysis-details > p { margin: 10px 0; max-width: 680px; font-size: 11px; }
@@ -3228,4 +3236,5 @@ html {
 @media (max-width: 480px) {
   .request-context { padding: 14px; }
   .probability-row { grid-template-columns: 96px minmax(45px, 1fr) 36px; gap: 7px; font-size: 10px; }
+  .analysis-feedback .analysis-editor { grid-template-columns: 1fr; }
 }
