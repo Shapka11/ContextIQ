@@ -47,4 +47,13 @@ describe('HTTP transport', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })))
     expect(await http('/api/profile', { method: 'DELETE' })).toBeUndefined()
   })
+
+  it('keeps the same user and token when the server extends a session', async () => {
+    const set = vi.spyOn(sessionStore, 'set').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ok: true }, {
+      headers: { 'X-Session-Expires': '2099-02-01T00:00:00Z' },
+    })))
+    await http('/api/profile')
+    expect(set).toHaveBeenCalledWith({ userId: 'test', token: 'test-token', expiresAt: '2099-02-01T00:00:00Z' })
+  })
 })

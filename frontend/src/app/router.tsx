@@ -8,7 +8,6 @@ const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
 const ResultsPage = lazy(() => import('../pages/ResultsPage'))
 const HistoryPage = lazy(() => import('../pages/HistoryPage'))
-const PhysicsPage = lazy(() => import('../pages/PhysicsPage'))
 const ProfilePage = lazy(() => import('../pages/ProfilePage'))
 import { Protected } from '../components/layout/Protected'
 import { EmptyState } from '../components/ui/states'
@@ -30,7 +29,6 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: '/physics', element: <PhysicsPage /> },
       {
         element: <Protected />,
         children: [

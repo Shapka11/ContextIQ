@@ -36,6 +36,7 @@ export interface Analysis {
   heuristicMetrics?: boolean
   modelVersion?: string
   intentSource?: string
+  fusionWeights?: Partial<Record<'text' | 'voice', number>> | null
 }
 export interface MoodEntry {
   id: string

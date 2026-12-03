@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Fingerprint, ShieldCheck, Trash2 } from 'lucide-react'
+import { Download, Fingerprint, ShieldCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { historyApi, profileApi } from '../api'
 import { sessionStore } from '../lib/session'
@@ -20,6 +20,17 @@ export default function ProfilePage() {
   })
   const client = useQueryClient()
   const navigate = useNavigate()
+  const download = useMutation({
+    mutationFn: () => profileApi.export(),
+    onSuccess: (data) => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `contextiq-feedback-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    },
+  })
   const remove = useMutation({
     mutationFn: () => profileApi.delete(),
     onSuccess: () => {
@@ -76,14 +87,18 @@ export default function ProfilePage() {
         <div>
           <h3>Твои данные — твой выбор</h3>
           <p>
-            Backend сохраняет отправленные текст и эмодзи, результаты анализа, рекомендации, оценки
-            и предпочтения. Черновики не отправляются. Аудио передаётся для анализа только по
-            отдельному нажатию; по текущему коду сервисов запись в базу не сохраняется.
+            Сохраняются отправленные текст и эмодзи, результаты анализа, рекомендации, оценки
+            и предпочтения. Черновики не отправляются. Голос анализируется после остановки записи
+            или загрузки WAV. Само аудио не сохраняется.
           </p>
           <p>
             Гостевой токен хранится в этом браузере до окончания сессии. Очистка данных браузера
             приведёт к потере доступа к профилю. Не передавай токен другим.
           </p>
+          <Button variant="secondary" disabled={download.isPending} onClick={() => download.mutate()}>
+            <Download size={16} /> {download.isPending ? 'Готовим файл…' : 'Скачать оценки и исправления'}
+          </Button>
+          {download.isError && <ErrorState error={download.error} />}
         </div>
       </section>
       <section className="danger-zone">

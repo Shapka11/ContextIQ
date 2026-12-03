@@ -64,6 +64,9 @@ export default function ResultsPage() {
   const uncertain = !selected && analysis.uncertain
   const effectiveGoal = moodEntry.goal ?? goal ?? 'support'
   const emotionKeys = ['happy', 'sad', 'angry', 'neutral'] as const
+  const branches = analysis.distributions
+  const conflicting = branches?.text && branches?.voice &&
+    branches.text.indexOf(Math.max(...branches.text)) !== branches.voice.indexOf(Math.max(...branches.voice))
   return (
     <>
       <div className="page-heading">
@@ -81,8 +84,9 @@ export default function ResultsPage() {
           </span>
           <h2>{uncertain ? 'Настроение не определено' : mood.label}</h2>
           <p>
-            {selected ? 'Состояние выбрано тобой.' : `По ${analysis.distributions?.voice ? 'тексту и голосу' : 'тексту'}. Уверенность — ${percent(analysis.confidence)}.`}
+            {selected ? 'Состояние выбрано тобой.' : `По ${analysis.distributions?.voice ? 'тексту и голосу' : 'тексту'}. ${uncertain ? 'Максимальная оценка' : 'Уверенность'} — ${percent(analysis.confidence)}.`}
           </p>
+          {!selected && uncertain && conflicting && <p>Текст и голос дают разные оценки.</p>}
           <div className="tags">
             {analysis.themes.map((theme) => (
               <span key={theme}>{tagLabel(theme)}</span>
@@ -148,6 +152,9 @@ export default function ResultsPage() {
             <span>{moods[key].label}</span><meter min="0" max="1" value={values[index] ?? 0} aria-label={`${source === 'text' ? 'Текст' : 'Голос'}: ${moods[key].label}`} /><span>{percent(values[index] ?? 0)}</span>
           </div>)}
         </div>)}
+        {!selected && branches?.text && branches?.voice && analysis.fusionWeights && <p>
+          Вклад текста — {percent(analysis.fusionWeights.text ?? 0)}, голоса — {percent(analysis.fusionWeights.voice ?? 0)}.
+        </p>}
         {analysis.intentSource === 'explicit_text' && <p>Учтены пожелания и исключения из текста.</p>}
         {analysis.modelVersion && <small>Версия анализа: {analysis.modelVersion}</small>}
       </details>

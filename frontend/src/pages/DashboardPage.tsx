@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, AudioLines, BookOpen, Film, Headphones, Leaf, Sparkles } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
-import { recommendationApi } from '../api'
+import { ArrowRight, BookOpen, Film, Headphones, Leaf, Sparkles } from 'lucide-react'
 import { Orb } from '../components/layout/Orb'
 import { MoodScanner } from '../components/mood/MoodScanner'
 import { useHistory } from '../hooks/useHistory'
+import { useCheckIn } from '../hooks/useCheckIn'
+import { ErrorState } from '../components/ui/states'
 import { moods, percent, selectedStates } from '../lib/utils'
 const prompts = [
   'Устал после университета, хочу расслабиться под атмосферу Человека-паука',
@@ -14,11 +14,9 @@ const prompts = [
 ]
 export default function DashboardPage() {
   const [example, setExample] = useState('')
+  const [voiceBusy, setVoiceBusy] = useState(false)
   const history = useHistory()
-  const catalogue = useQuery({
-    queryKey: ['catalog'],
-    queryFn: ({ signal }) => recommendationApi.catalog(signal),
-  })
+  const discovery = useCheckIn()
   const total = history.data?.pages[0].total
   const entries = history.data?.pages.flatMap((page) => page.items) ?? []
   const latest = entries.at(-1)
@@ -44,13 +42,14 @@ export default function DashboardPage() {
       </div>
       <div className="dashboard-grid">
         <div>
-          <MoodScanner initialText={example} />
+          <MoodScanner initialText={example} mutation={discovery} onVoiceBusyChange={setVoiceBusy} />
           <div className="prompt-section">
             <span className="subtle-label">НЕ ЗНАЕШЬ, С ЧЕГО НАЧАТЬ?</span>
             <div>
               {prompts.map((text, i) => (
                 <button
                   key={text}
+                  disabled={discovery.isPending || voiceBusy}
                   onClick={() => {
                     setExample(text)
                     document.getElementById('mood-text')?.focus()
@@ -106,7 +105,7 @@ export default function DashboardPage() {
             ) : latest ? (
               <>
                 <div className="last-mood">
-                  <span>{moods[latest.analysis.mood].emoji}</span>
+                  <span>{latest.state ? selectedStates[latest.state].emoji : latest.analysis.uncertain ? '🤔' : moods[latest.analysis.mood].emoji}</span>
                   <div>
                     <strong>{latest.state ? selectedStates[latest.state].label : latest.analysis.uncertain ? 'Состояние не уточнено' : moods[latest.analysis.mood].label}</strong>
                     <small>Последний загруженный чек-ин</small>
@@ -127,16 +126,6 @@ export default function DashboardPage() {
               </>
             )}
           </div>
-          <Link className="physics-link" to="/physics">
-            <span className="soft-icon">
-              <AudioLines size={22} />
-            </span>
-            <div>
-              <strong>Как звучит твой мир?</strong>
-              <small>Исследуй физику голоса</small>
-            </div>
-            <ArrowRight size={17} />
-          </Link>
         </aside>
       </div>
       <section className="discovery-section">
@@ -174,11 +163,8 @@ export default function DashboardPage() {
             <button
               className={`discovery-card art-${kind}`}
               key={kind}
-              onClick={() => {
-                setExample(prompt)
-                document.getElementById('mood-text')?.focus()
-                window.scrollTo({ top: 0, behavior: 'smooth' })
-              }}
+              disabled={discovery.isPending || voiceBusy}
+              onClick={() => discovery.mutate({ text: prompt, emoji: '', goal: 'support' })}
             >
               <span className="discovery-art">
                 <Icon size={48} strokeWidth={1} />
@@ -192,11 +178,10 @@ export default function DashboardPage() {
           ))}
         </div>
         <p className="field-hint">
-          Направления для нового запроса.{' '}
-          {catalogue.data
-            ? 'Музыка и книги могут дополняться из внешних каталогов. Источник указан на карточке.'
-            : 'Подбор появится после чек-ина.'}
+          Нажми на направление, чтобы сразу получить подборку с учётом твоих интересов.
         </p>
+        {discovery.isPending && <p role="status">Подбираем варианты… <button type="button" onClick={discovery.cancel}>Отменить</button></p>}
+        {discovery.isError && <ErrorState error={discovery.error} />}
       </section>
     </>
   )

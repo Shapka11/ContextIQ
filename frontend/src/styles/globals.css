@@ -416,7 +416,7 @@ html {
 }
 .sidebar-footer {
   border-top: 1px solid var(--line);
-  margin: 0 -21px;
+  margin: auto -21px 0;
   padding: 20px;
   display: flex;
   align-items: center;

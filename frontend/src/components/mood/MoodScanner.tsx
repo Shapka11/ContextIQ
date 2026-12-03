@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
 import { ArrowRight, LoaderCircle, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { moodApi } from '../../api'
-import type { CheckInRequest, Goal, SelectedState } from '../../types/api'
+import type { Goal, SelectedState } from '../../types/api'
+import type { useCheckIn } from '../../hooks/useCheckIn'
 import { Button } from '../ui/button'
 import { ErrorState } from '../ui/states'
 import { VoiceRecorder } from '../audio/VoiceRecorder'
@@ -19,7 +17,11 @@ const emojis = [
   ['😌', 'Спокойствие'],
   ['🤯', 'Перегрузка'],
 ]
-export function MoodScanner({ initialText = '' }: { initialText?: string }) {
+export function MoodScanner({ initialText = '', mutation, onVoiceBusyChange }: {
+  initialText?: string
+  mutation: ReturnType<typeof useCheckIn>
+  onVoiceBusyChange: (busy: boolean) => void
+}) {
   const [text, setText] = useState(initialText)
   const [emoji, setEmoji] = useState('')
   const [goal, setGoal] = useState<Goal>('support')
@@ -27,9 +29,6 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
   const [voiceBusy, setVoiceBusy] = useState(false)
   const [voiceRevision, setVoiceRevision] = useState(0)
   const [validation, setValidation] = useState('')
-  const navigate = useNavigate()
-  const client = useQueryClient()
-  const controller = useRef<AbortController | null>(null)
   const previousExample = useRef(initialText)
   useEffect(() => {
     if (previousExample.current !== initialText) {
@@ -39,24 +38,12 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
       setVoiceRevision(value => value + 1)
     }
   }, [initialText])
-  useEffect(() => () => controller.current?.abort(), [])
-  const mutation = useMutation({
-    mutationFn: (input: CheckInRequest) => {
-      controller.current = new AbortController()
-      return moodApi.checkin(input, controller.current.signal)
-    },
-    onSuccess: (response) => {
-      client.setQueryData(['result'], response)
-      client.setQueryData(['goal'], goal)
-      void client.invalidateQueries({ queryKey: ['history'] })
-      navigate('/results')
-    },
-  })
+  useEffect(() => { onVoiceBusyChange(voiceBusy) }, [voiceBusy, onVoiceBusyChange])
   function submit(event: React.FormEvent) {
     event.preventDefault()
     if (voiceBusy || mutation.isPending) return
     if (!text.trim() && !emoji && !voiceInputId) {
-      setValidation('Расскажи о настроении, распознай запись или выбери эмодзи.')
+      setValidation('Расскажи о настроении, запиши голос или выбери эмодзи.')
       toast.error('Добавь текст, голос или эмодзи')
       return
     }
@@ -161,7 +148,7 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
           <span /> Анализ настроения → подбор контента{' '}
           <button
             type="button"
-            onClick={() => controller.current?.abort()}
+            onClick={mutation.cancel}
             aria-label="Отменить анализ"
           >
             <X size={15} />

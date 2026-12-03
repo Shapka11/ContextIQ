@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowRight,
@@ -37,7 +37,6 @@ export default function WelcomePage() {
         <Brand />
         <nav>
           <a href="#possibilities">Возможности</a>
-          <Link to="/physics">Физика звука</Link>
         </nav>
         <Button variant="secondary" onClick={() => start.mutate()} disabled={start.isPending}>
           Войти в свой ритм <ArrowRight size={15} />
@@ -124,7 +123,7 @@ export default function WelcomePage() {
             {
               icon: BookOpen,
               title: 'Понять, почему',
-              text: 'Объяснения подбора и физика твоего голоса.',
+              text: 'У каждой рекомендации — причины, связанные с твоим запросом и интересами.',
               color: 'peach',
             },
           ].map(({ icon: Icon, title, text, color }) => (

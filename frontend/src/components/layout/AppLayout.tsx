@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
 import {
-  Activity,
-  ArrowUpRight,
-  AudioLines,
   Fingerprint,
   History,
   Moon,
@@ -21,7 +18,6 @@ const links = [
   { to: '/dashboard', label: 'Моё настроение', short: 'Сканер', icon: ScanLine },
   { to: '/results', label: 'Мой вайб', short: 'Мой вайб', icon: Sparkles },
   { to: '/history', label: 'История', short: 'История', icon: History },
-  { to: '/physics', label: 'Физика звука', short: 'Звук', icon: AudioLines },
   { to: '/profile', label: 'Мой профиль', short: 'Профиль', icon: UserRound },
 ]
 export function AppLayout() {
@@ -66,17 +62,6 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/physics" className="sidebar-note">
-          <span className="tiny-badge">
-            <Activity size={13} /> НАУКА ВНУТРИ
-          </span>
-          <h4>
-            За голосом —<br />
-            целая физика
-          </h4>
-          <p>Узнай, как звук становится сигналом.</p>
-          <ArrowUpRight size={18} />
-        </Link>
         <div className="sidebar-footer">
           <span className="avatar">
             <Fingerprint size={20} />

@@ -15,7 +15,7 @@ export const moods = {
   sad: { label: 'Грустное', emoji: '😔' },
   stressed: { label: 'Напряжённое', emoji: '😤' },
   excited: { label: 'Воодушевлённое', emoji: '🥳' },
-  neutral: { label: 'Спокойное', emoji: '😌' },
+  neutral: { label: 'Нейтральное', emoji: '😐' },
 } as const
 export const selectedStates = {
   happy: { label: 'Радостно', emoji: '😊' },

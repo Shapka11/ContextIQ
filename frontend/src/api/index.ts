@@ -6,6 +6,7 @@ export const profileApi = {
   get: (signal?: AbortSignal) => http<Profile>('/api/profile', { signal }),
   patch: (input: ProfilePatch) => http<Profile>('/api/profile', { method: 'PATCH', body: JSON.stringify(input) }),
   delete: () => http<void>('/api/profile', { method: 'DELETE' }),
+  export: () => http<Record<string, unknown>>('/api/personal-data/export'),
 }
 export const moodApi = {
   checkin: (input: CheckInRequest, signal?: AbortSignal) => http<CheckInResponse>('/api/checkins', { method: 'POST', body: JSON.stringify(input), signal }),

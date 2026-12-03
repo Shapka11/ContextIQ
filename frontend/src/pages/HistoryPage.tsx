@@ -62,7 +62,7 @@ export default function HistoryPage() {
                 {[...entries].reverse().map((entry) => (
                   <article className="panel history-item" key={entry.id}>
                     <span className="history-emoji">
-                      {entry.emoji || (entry.state ? selectedStates[entry.state].emoji : moods[entry.analysis.mood].emoji)}
+                      {entry.emoji || (entry.state ? selectedStates[entry.state].emoji : entry.analysis.uncertain ? '🤔' : moods[entry.analysis.mood].emoji)}
                     </span>
                     <div className="history-item-main">
                       <div className="section-heading">

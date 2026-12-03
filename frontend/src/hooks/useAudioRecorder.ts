@@ -7,7 +7,7 @@ interface Recording {
   duration: number
   peaks: ReturnType<typeof waveformPeaks>
 }
-export function useAudioRecorder() {
+export function useAudioRecorder(onRecorded?: (blob: Blob) => void) {
   const [recording, setRecording] = useState(false)
   const [starting, setStarting] = useState(false)
   const [seconds, setSeconds] = useState(0)
@@ -64,9 +64,9 @@ export function useAudioRecorder() {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          echoCancellation: false,
-          noiseSuppression: false,
-          autoGainControl: false,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
         },
       })
       if (!mounted.current) {
@@ -118,6 +118,7 @@ export function useAudioRecorder() {
             peaks: waveformPeaks(data),
           })
           chunks.current = []
+          onRecorded?.(blob)
         } else if (event.data instanceof Float32Array) {
           const chunk = event.data.slice(0, Math.max(0, sampleRate * 120 - size.current))
           chunks.current.push(chunk)
