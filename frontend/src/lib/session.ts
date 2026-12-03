@@ -1,8 +1,10 @@
 import type { GuestSession } from '../types/api'
+type StoredSession = GuestSession & { customOptions?: Record<string, string> }
+
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
 const key = DEMO_MODE ? 'contextiq.demo.session' : 'contextiq.session'
 export const sessionStore = {
-  get(): GuestSession | null {
+  get(): StoredSession | null {
     try {
       const raw: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
       if (
@@ -16,13 +18,13 @@ export const sessionStore = {
         typeof raw.expiresAt === 'string' &&
         Date.parse(raw.expiresAt) > Date.now()
       )
-        return raw as GuestSession
+        return raw as StoredSession
     } catch {
       return null
     }
     return null
   },
-  set(value: GuestSession) {
+  set(value: StoredSession) {
     localStorage.setItem(key, JSON.stringify(value))
     window.dispatchEvent(new Event('session-change'))
   },

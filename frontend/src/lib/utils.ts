@@ -40,7 +40,7 @@ export const tagNames: Record<string, string> = {
   family: 'Семейное',
   'spider-man': 'Человек-паук',
 }
-export const tagLabel = (tag: string) => tagNames[tag] ?? tag
+export const tagLabel = (tag: string) => Object.hasOwn(tagNames, tag) ? tagNames[tag] : tag
 export const dateLabel = (date: string) =>
   new Intl.DateTimeFormat('ru', {
     day: 'numeric',

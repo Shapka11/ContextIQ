@@ -4,31 +4,38 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { profileApi } from '../../api'
 import type { Category, Profile } from '../../types/api'
-import { categories, tagLabel } from '../../lib/utils'
+import { sessionStore } from '../../lib/session'
+import { categories, cn, tagLabel } from '../../lib/utils'
 import { Button } from '../ui/button'
 import { ErrorState } from '../ui/states'
 const groups = [
   {
+    id: 'music',
     title: 'Музыка, которая откликается',
     caption: '01 / МУЗЫКА',
     tags: ['ambient', 'rock', 'jazz', 'classical'],
   },
   {
+    id: 'stories',
     title: 'Истории, в которые хочется погрузиться',
     caption: '02 / КИНО И КНИГИ',
     tags: ['animation', 'adventure', 'fantasy', 'science-fiction', 'comedy'],
   },
   {
+    id: 'activities',
     title: 'Чем любишь заниматься?',
     caption: '03 / АКТИВНОСТИ',
     tags: ['walking', 'drawing', 'sport', 'reading', 'photography', 'social'],
   },
   {
+    id: 'interests',
     title: 'Что тебя вдохновляет?',
     caption: '04 / ИНТЕРЕСЫ',
     tags: ['nature', 'space', 'science', 'spider-man', 'relax'],
   },
 ]
+const known = groups.flatMap((group) => group.tags)
+
 export function PreferenceForm({
   profile,
   onSaved,
@@ -45,20 +52,41 @@ export function PreferenceForm({
   )
   const [custom, setCustom] = useState('')
   const [customGroup, setCustomGroup] = useState<string>()
+  const [customOptions, setCustomOptions] = useState<Record<string, string>>(() => ({
+    ...Object.fromEntries(
+      [...favorite, ...disliked].filter((tag) => !known.includes(tag)).map((tag) => [tag, 'interests']),
+    ),
+    ...sessionStore.get()?.customOptions,
+  }))
   const client = useQueryClient()
   const save = useMutation({
-    mutationFn: (favoriteGenres: string[]) =>
+    mutationFn: ({
+      favoriteGenres,
+    }: {
+      favoriteGenres: string[]
+      options: Record<string, string>
+    }) =>
       profileApi.patch({
         favoriteGenres,
         dislikedGenres: disliked.filter((tag) => !favoriteGenres.includes(tag)),
         favoriteCategories: selectedCategories,
       }),
-    onSuccess: (response) => {
+    onSuccess: (response, { options }) => {
       client.setQueryData(['profile'], response)
       toast.success('Предпочтения сохранены')
+      rememberOptions(options, response.userId)
       onSaved?.()
     },
   })
+  function rememberOptions(options: Record<string, string>, userId?: string) {
+    const session = sessionStore.get()
+    if (!session || (userId && session.userId !== userId) || !Object.keys(options).length) return
+    try {
+      sessionStore.set({ ...session, customOptions: { ...session.customOptions, ...options } })
+    } catch {
+      toast.warning('Браузер не смог запомнить свои варианты.')
+    }
+  }
   function toggle(tag: string, negative = false) {
     const list = negative ? disliked : favorite
     if (!list.includes(tag) && list.length >= 50) {
@@ -78,41 +106,53 @@ export function PreferenceForm({
     }
   }
   function addCustom() {
-    const tag = custom.trim().toLowerCase()
-    if (!tag || favorite.includes(tag)) {
+    const value = custom.trim().toLowerCase()
+    const tag = known.find((item) => tagLabel(item).toLowerCase() === value) ?? value
+    if (!tag || !customGroup || favorite.includes(tag)) {
       setCustom('')
-      return favorite
+      return { favoriteGenres: favorite, options: customOptions }
     }
     if (tag.length > 100 || favorite.length >= 50) {
       toast.error('До 50 тегов, каждый длиной до 100 символов.')
       return
     }
+    let options = customOptions
+    if (!known.includes(tag) && !Object.hasOwn(customOptions, tag)) {
+      options = { ...customOptions, [tag]: customGroup }
+      setCustomOptions(options)
+      rememberOptions({ [tag]: customGroup }, profile?.userId)
+    }
     toggle(tag)
     setCustom('')
-    return [...favorite, tag]
+    return { favoriteGenres: [...favorite, tag], options }
   }
-  const known = groups.flatMap((g) => g.tags)
-  const customTags = favorite.filter((tag) => !known.includes(tag))
   return (
     <form
       className="preferences"
       onSubmit={(e) => {
         e.preventDefault()
         if (save.isPending) return
-        const favoriteGenres = addCustom()
-        if (favoriteGenres) save.mutate(favoriteGenres)
+        const submission = addCustom()
+        if (submission) save.mutate(submission)
       }}
     >
       <div className="preference-grid">
         {groups.map((group) => (
-          <section className="panel preference-group" key={group.caption}>
+          <section className="panel preference-group" key={group.id}>
             <span className="eyebrow">{group.caption}</span>
             <h3>{group.title}</h3>
             <div className="chips">
-              {group.tags.map((tag) => (
+              {[
+                ...group.tags,
+                ...Object.keys(customOptions).filter((tag) => customOptions[tag] === group.id),
+              ].map((tag) => (
                 <button
                   type="button"
-                  className={`chip ${favorite.includes(tag) ? 'selected' : ''}`}
+                  className={cn(
+                    'chip',
+                    favorite.includes(tag) && 'selected',
+                    !known.includes(tag) && 'custom-preference-tag',
+                  )}
                   aria-pressed={favorite.includes(tag)}
                   key={tag}
                   onClick={() => toggle(tag)}
@@ -124,15 +164,16 @@ export function PreferenceForm({
               <button
                 type="button"
                 className="chip"
-                aria-expanded={customGroup === group.caption}
-                onClick={() =>
-                  setCustomGroup(customGroup === group.caption ? undefined : group.caption)
-                }
+                aria-expanded={customGroup === group.id}
+                onClick={() => {
+                  setCustom('')
+                  setCustomGroup(customGroup === group.id ? undefined : group.id)
+                }}
               >
                 <Plus size={13} /> Другое
               </button>
             </div>
-            {customGroup === group.caption && (
+            {customGroup === group.id && (
               <div className="input-row custom-preference-input">
                 <input
                   aria-label={`Свой вариант — ${group.title}`}
@@ -161,24 +202,6 @@ export function PreferenceForm({
           </section>
         ))}
       </div>
-      {customTags.length > 0 && (
-        <section className="panel preference-group">
-          <h3>Свои варианты</h3>
-          <div className="chips">
-            {customTags.map((tag) => (
-              <button
-                type="button"
-                key={tag}
-                className="chip selected custom-preference-tag"
-                aria-label={`Убрать «${tagLabel(tag)}»`}
-                onClick={() => toggle(tag)}
-              >
-                {tagLabel(tag)} ×
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
       <section className="panel preference-group">
         <span className="eyebrow">05 / БЕЗ ЭТОГО</span>
         <h3>Что лучше не предлагать?</h3>
