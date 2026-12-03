@@ -15,9 +15,16 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
     public DbSet<Recommendation> Recommendations => Set<Recommendation>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<VoiceInput> VoiceInputs => Set<VoiceInput>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<VoiceInput>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => new { x.UserId, x.CreatedAt });
+            b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
         model.Entity<User>().HasKey(x => x.Id);
         model.Entity<GuestSession>(b =>
         {

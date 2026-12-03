@@ -19,15 +19,20 @@ class Mood(StrEnum):
     stressed = "stressed"
     excited = "excited"
     neutral = "neutral"
+    angry = "angry"
 
 
 class AnalyzeRequest(Contract):
     text: str = Field(default="", max_length=8000)
     emoji: str = Field(default="", max_length=100)
+    state: Literal["happy", "sad", "tired", "angry", "confident", "excited", "calm", "overloaded"] | None = None
+    voice_probabilities: list[Unit] | None = Field(default=None, min_length=4, max_length=4)
 
     @model_validator(mode="after")
     def has_content(self):
-        if not (self.text.strip() or self.emoji.strip()):
+        if self.voice_probabilities is not None and abs(sum(self.voice_probabilities) - 1) > .001:
+            raise ValueError("Voice probabilities must sum to one")
+        if not (self.text.strip() or self.emoji.strip() or self.state or self.voice_probabilities):
             raise ValueError("Provide text or emoji")
         return self
 
@@ -38,6 +43,13 @@ class MoodAnalysis(Contract):
     valence: float = Field(ge=-1, le=1)
     themes: list[Tag] = Field(max_length=30)
     confidence: Unit = Field(description="Heuristic certainty in demo mode; not a calibrated probability")
+    wanted_categories: list[Literal["movie", "music", "book", "activity"]] = Field(default_factory=list, max_length=4)
+    excluded_categories: list[Literal["movie", "music", "book", "activity"]] = Field(default_factory=list, max_length=4)
+    distributions: dict[str, list[Unit]] = Field(default_factory=dict)
+    uncertain: bool = False
+    heuristic_metrics: bool = True
+    model_version: str = "legacy"
+    intent_source: str = "legacy"
 
 
 class AudioFeatures(Contract):
@@ -56,6 +68,17 @@ class CatalogItem(Contract):
     tags: list[Tag] = Field(max_length=50)
     moods: list[Mood] = Field(min_length=1, max_length=5)
     energy: Unit
+    external_url: str | None = Field(default=None, max_length=2048)
+
+
+class DiscoveryRequest(Contract):
+    categories: list[Literal["movie", "music", "book", "activity"]] = Field(max_length=4)
+    themes: list[Tag] = Field(default_factory=list, max_length=30)
+
+
+class DiscoveryResponse(Contract):
+    items: list[CatalogItem]
+    status: Literal["live", "cached", "partial", "unavailable"]
 
 
 class Preferences(Contract):
@@ -68,6 +91,7 @@ class RankRequest(Contract):
     analysis: MoodAnalysis
     preferences: Preferences = Field(default_factory=Preferences)
     candidates: list[CatalogItem] = Field(max_length=1000)
+    goal: Literal["support", "change"] = "support"
 
     @model_validator(mode="after")
     def unique_ids(self):
@@ -89,3 +113,5 @@ class RankedItem(Contract):
     score: Unit
     components: ScoreComponents
     explanation: str
+    baseline_score: Unit | None = None
+    ranking_version: str = "formula-v2"

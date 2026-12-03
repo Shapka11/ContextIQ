@@ -6,7 +6,7 @@ import { recommendationApi } from '../api'
 import { Orb } from '../components/layout/Orb'
 import { MoodScanner } from '../components/mood/MoodScanner'
 import { useHistory } from '../hooks/useHistory'
-import { moods, percent } from '../lib/utils'
+import { moods, percent, selectedStates } from '../lib/utils'
 const prompts = [
   'Устал после университета, хочу расслабиться под атмосферу Человека-паука',
   'Хочется вдохновения и новых идей',
@@ -108,7 +108,7 @@ export default function DashboardPage() {
                 <div className="last-mood">
                   <span>{moods[latest.analysis.mood].emoji}</span>
                   <div>
-                    <strong>{moods[latest.analysis.mood].label}</strong>
+                    <strong>{latest.state ? selectedStates[latest.state].label : latest.analysis.uncertain ? 'Состояние не уточнено' : moods[latest.analysis.mood].label}</strong>
                     <small>Последний загруженный чек-ин</small>
                   </div>
                   <span>
@@ -194,7 +194,7 @@ export default function DashboardPage() {
         <p className="field-hint">
           Направления для нового запроса.{' '}
           {catalogue.data
-            ? `В каталоге Backend — ${catalogue.data.length} материалов и занятий.`
+            ? 'Музыка и книги могут дополняться из внешних каталогов. Источник указан на карточке.'
             : 'Подбор появится после чек-ина.'}
         </p>
       </section>

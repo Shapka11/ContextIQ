@@ -1,5 +1,6 @@
 export type Category = 'movie' | 'music' | 'book' | 'activity'
-export type Mood = 'happy' | 'sad' | 'stressed' | 'excited' | 'neutral'
+export type Mood = 'happy' | 'sad' | 'stressed' | 'excited' | 'neutral' | 'angry'
+export type SelectedState = 'happy' | 'sad' | 'tired' | 'angry' | 'confident' | 'excited' | 'calm' | 'overloaded'
 export interface GuestSession {
   userId: string
   token: string
@@ -18,6 +19,9 @@ export type ProfilePatch = Partial<
 export interface CheckInRequest {
   text: string
   emoji: string
+  goal?: Goal
+  state?: SelectedState
+  voiceInputId?: string
 }
 export interface Analysis {
   mood: Mood
@@ -25,6 +29,13 @@ export interface Analysis {
   valence: number
   themes: string[]
   confidence: number
+  wantedCategories?: Category[]
+  excludedCategories?: Category[]
+  distributions?: Record<string, number[]>
+  uncertain?: boolean
+  heuristicMetrics?: boolean
+  modelVersion?: string
+  intentSource?: string
 }
 export interface MoodEntry {
   id: string
@@ -33,6 +44,8 @@ export interface MoodEntry {
   analysis: Analysis
   analysisMode: string
   createdAt: string
+  goal?: Goal
+  state?: SelectedState
 }
 export interface CatalogItem {
   id: string
@@ -43,6 +56,7 @@ export interface CatalogItem {
   energy: number
   moodTags: Mood[]
   externalUrl: string | null
+  source?: string
 }
 export interface Recommendation {
   id: string
@@ -53,6 +67,7 @@ export interface Recommendation {
 export interface CheckInResponse {
   moodEntry: MoodEntry
   recommendations: Recommendation[]
+  catalogStatus?: 'live' | 'cached' | 'partial' | 'unavailable' | 'local'
 }
 export interface HistoryResponse {
   page: number
@@ -75,6 +90,15 @@ export interface AudioFeatures {
   peakAmplitude: number
   dominantFrequencyHz: number
   spectralCentroidHz: number
+}
+export interface VoiceInput {
+  id: string
+  transcript: string
+  probabilities: number[] | null
+  features: AudioFeatures
+  modelVersion: string
+  asrVersion: string
+  status: 'ok' | 'insufficient_data'
 }
 export interface Health {
   status: string

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { sessionApi } from '../api'
-import { DEMO_MODE, sessionStore } from '../lib/session'
+import { sessionStore } from '../lib/session'
 import { Brand } from '../components/layout/Brand'
 import { Orb } from '../components/layout/Orb'
 import { Button } from '../components/ui/button'
@@ -43,9 +43,6 @@ export default function WelcomePage() {
           Войти в свой ритм <ArrowRight size={15} />
         </Button>
       </header>
-      {DEMO_MODE && (
-        <div className="demo-banner">Демо-режим · тестовые данные без обращения к AI</div>
-      )}
       <main>
         <section className="welcome-hero">
           <motion.div
@@ -64,8 +61,8 @@ export default function WelcomePage() {
               <span className="gradient-text">Твой контекст.</span>
             </h1>
             <p>
-              Иногда лучший плейлист — тот, который понимает тебя. Находи музыку, фильмы, книги и
-              занятия под своё настроение.
+              Расскажи о настроении текстом, голосом или эмодзи. Учитываем твои интересы и то,
+              чего хочется сейчас, чтобы подобрать музыку, фильмы, книги и занятия.
             </p>
             <Button
               className="welcome-cta"
@@ -77,7 +74,7 @@ export default function WelcomePage() {
               <ArrowRight size={19} />
             </Button>
             <span className="welcome-meta">
-              <Fingerprint size={14} /> Без регистрации. С вниманием к тебе.
+              <Fingerprint size={14} /> Без регистрации. Голосовые записи не сохраняются.
             </span>
             {start.isError && <ErrorState error={start.error} />}
           </motion.div>
@@ -98,9 +95,6 @@ export default function WelcomePage() {
               </div>
               <span className="status-dot" />
             </div>
-            <span className="visual-caption">
-              Визуальная метафора настроения · не данные анализа
-            </span>
           </div>
         </section>
         <div className="welcome-divider">
@@ -146,7 +140,7 @@ export default function WelcomePage() {
       </main>
       <footer className="welcome-footer">
         <Brand />
-        <span>Немного науки. Немного магии. Много тебя.</span>
+        <span>Настроение, интересы и контекст — в одной подборке.</span>
         <span>© 2026 ContextIQ</span>
       </footer>
     </div>

@@ -15,3 +15,7 @@ __pycache__/
 **/*.db-wal
 .local/
 .local-*.log
+.npm-cache/
+contextiq-weights-*.tar.gz*
+contextiq-portable-*.zip*
+**/bin\\*/

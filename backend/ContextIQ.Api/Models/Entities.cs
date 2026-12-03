@@ -36,6 +36,10 @@ public sealed class MoodEntry
     public string[] Themes { get; set; } = [];
     public double Confidence { get; set; }
     public string AnalysisMode { get; set; } = "";
+    public string? AnalysisJson { get; set; }
+    public string Goal { get; set; } = "support";
+    public string? State { get; set; }
+    public Guid? VoiceInputId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
@@ -60,6 +64,15 @@ public sealed class Recommendation
     public CatalogItem CatalogItem { get; set; } = null!;
     public double Score { get; set; }
     public string Explanation { get; set; } = "";
+    public string SnapshotJson { get; set; } = "{}";
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+public sealed class VoiceInput
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public string ResultJson { get; set; } = "";
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

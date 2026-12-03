@@ -75,6 +75,7 @@ else
 
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddScoped<CatalogProviderService>();
 builder.Services.AddAuthentication(GuestAuthentication.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, GuestAuthentication>(GuestAuthentication.SchemeName, _ => { });
 builder.Services.AddAuthorization();

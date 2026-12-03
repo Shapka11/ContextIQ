@@ -5,7 +5,7 @@ import { useHistory } from '../hooks/useHistory'
 import { MoodCharts } from '../components/charts/MoodCharts'
 import { Button } from '../components/ui/button'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/states'
-import { dateLabel, moods, percent, tagLabel } from '../lib/utils'
+import { dateLabel, moods, percent, tagLabel, selectedStates } from '../lib/utils'
 export default function HistoryPage() {
   const history = useHistory()
   const [days, setDays] = useState(7)
@@ -62,22 +62,25 @@ export default function HistoryPage() {
                 {[...entries].reverse().map((entry) => (
                   <article className="panel history-item" key={entry.id}>
                     <span className="history-emoji">
-                      {entry.emoji || moods[entry.analysis.mood].emoji}
+                      {entry.emoji || (entry.state ? selectedStates[entry.state].emoji : moods[entry.analysis.mood].emoji)}
                     </span>
                     <div className="history-item-main">
                       <div className="section-heading">
-                        <h3>{moods[entry.analysis.mood].label}</h3>
+                        <h3>{entry.state ? selectedStates[entry.state].label : entry.analysis.uncertain ? 'Состояние не уточнено' : moods[entry.analysis.mood].label}</h3>
                         <time dateTime={entry.createdAt}>
                           <Clock size={12} />
                           {dateLabel(entry.createdAt)}
                         </time>
                       </div>
-                      <p>{entry.text || 'Чек-ин с эмодзи'}</p>
+                      <p>{entry.text || 'Состояние указано эмодзи'}</p>
                       <div className="tags">
                         {entry.analysis.themes.map((theme) => (
                           <span key={theme}>{tagLabel(theme)}</span>
                         ))}
                         <span>Энергия {percent(entry.analysis.energy)}</span>
+                        {entry.state && <span>Указано тобой</span>}
+                        {entry.analysis.distributions?.voice && <span>Учтён голос</span>}
+                        {entry.goal && <span>{entry.goal === 'change' ? 'Сменить настроение' : 'Поддержать настроение'}</span>}
                         {entry.analysisMode === 'demo' && <span>Анализ по правилам · demo</span>}
                       </div>
                     </div>
@@ -100,8 +103,7 @@ export default function HistoryPage() {
           {history.hasNextPage && (
             <div className="load-more">
               <p className="field-hint">
-                Backend отдаёт историю от старых записей к новым. Для полного графика и фильтра
-                периода загрузите остальные страницы.
+                Ещё не вся история загружена. Загрузи остальные записи, чтобы увидеть полный график и нужный период.
               </p>
               <Button
                 variant="secondary"
@@ -120,8 +122,7 @@ export default function HistoryPage() {
             </div>
           )}
           <p className="field-hint">
-            Показаны только реальные ответы анализа. История API содержит текст, эмодзи и
-            настроение; ранее выданные рекомендации не возвращаются.
+            Здесь сохраняются отправленный текст, выбранное состояние и результаты анализа. Исходные голосовые записи не сохраняются.
           </p>
         </>
       )}

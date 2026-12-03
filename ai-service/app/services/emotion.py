@@ -77,12 +77,19 @@ class EmotionAnalyzer:
     def __init__(self, settings: Settings):
         self.settings = settings
         self._client = None
+        self.local = None
+        if self.provider == "local":
+            from app.services.local import LocalModels
+            self.local = LocalModels(settings)
 
     @property
     def provider(self) -> str:
         return self.settings.provider
 
     async def analyze(self, request: AnalyzeRequest) -> MoodAnalysis:
+        if self.local is not None:
+            from starlette.concurrency import run_in_threadpool
+            return await run_in_threadpool(self.local.analyze, request)
         if self.provider == "demo":
             return demo_analyze(request)
         if self._client is None:
@@ -92,7 +99,7 @@ class EmotionAnalyzer:
                 timeout=self.settings.timeout_seconds,
                 max_retries=0,
             )
-        payload = json.dumps(request.model_dump(), ensure_ascii=False)
+        payload = json.dumps({"text": request.text, "emoji": request.emoji}, ensure_ascii=False)
         try:
             if self.provider == "deepseek":
                 return await self._analyze_deepseek(payload)

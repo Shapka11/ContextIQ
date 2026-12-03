@@ -1,5 +1,21 @@
 name: contextiq
 services:
+  asr:
+    profiles: [local]
+    build:
+      context: .
+      dockerfile: asr/Dockerfile
+    volumes:
+      - ./.local/asr:/models:ro
+    networks: [contextiq]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8080/health]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -21,13 +37,14 @@ services:
       context: .
       dockerfile: ai-service/Dockerfile
     environment:
-      EMOTION_MODE: ${EMOTION_MODE:-demo}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
-      DEEPSEEK_TIMEOUT_SECONDS: ${DEEPSEEK_TIMEOUT_SECONDS:-20}
+      EMOTION_MODE: local
+      MODELS_DIR: /models
+      MODELS_VERSION: ${MODELS_VERSION:-unversioned}
+      ASR_BASE_URL: http://asr:8080
+      RANKING_MODE: ${RANKING_MODE:-formula}
     ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./.local/ml/models:/models:ro
     networks: [contextiq]
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
@@ -49,6 +66,7 @@ services:
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=contextiq;Username=contextiq;Password=${CONTEXTIQ_DB_PASSWORD:-contextiq-local-demo}
       PythonAi__BaseUrl: http://ai-service:8000
       Swagger__Enabled: "true"
+      Catalog__ExternalEnabled: ${EXTERNAL_CATALOG_ENABLED:-true}
     ports: ["127.0.0.1:5000:8080"]
     networks: [contextiq]
     depends_on:

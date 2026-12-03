@@ -10,11 +10,22 @@ export const categories = {
   activity: 'Активности',
 } as const
 export const moods = {
+  angry: { label: 'Раздражённое', emoji: '😤' },
   happy: { label: 'Радостное', emoji: '😊' },
   sad: { label: 'Грустное', emoji: '😔' },
   stressed: { label: 'Напряжённое', emoji: '😤' },
   excited: { label: 'Воодушевлённое', emoji: '🥳' },
   neutral: { label: 'Спокойное', emoji: '😌' },
+} as const
+export const selectedStates = {
+  happy: { label: 'Радостно', emoji: '😊' },
+  sad: { label: 'Грустно', emoji: '😔' },
+  tired: { label: 'Усталость', emoji: '😴' },
+  angry: { label: 'Раздражение', emoji: '😤' },
+  confident: { label: 'Уверенность', emoji: '😎' },
+  excited: { label: 'Восторг', emoji: '🥳' },
+  calm: { label: 'Спокойствие', emoji: '😌' },
+  overloaded: { label: 'Перегрузка', emoji: '🤯' },
 } as const
 export const tagNames: Record<string, string> = {
   relax: 'Расслабление',

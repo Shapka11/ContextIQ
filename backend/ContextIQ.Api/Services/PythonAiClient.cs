@@ -25,12 +25,31 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
         return new(analysis, mode);
     }
 
+    public async Task<PythonDiscovery> DiscoverAsync(PythonDiscoveryRequest input, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "internal/catalog") { Content = JsonContent.Create(input, options: Json) };
+        var (result, _) = await SendAsync<PythonDiscovery>(request, ct);
+        if (result.Items is null || result.Items.Length > 48 || result.Items.Any(i => !PythonContract.Catalog(i)) ||
+            result.Items.Select(i => i.Id).Distinct().Count() != result.Items.Length ||
+            result.Status is not ("live" or "cached" or "partial" or "unavailable")) throw ApiException.Upstream();
+        foreach (var item in result.Items)
+        {
+            if (!Uri.TryCreate(item.ExternalUrl, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
+                uri.UserInfo.Length > 0 || item.ExternalUrl!.Length > 2048 ||
+                !(item.Id.StartsWith("itunes:") && uri.Host.EndsWith(".apple.com", StringComparison.OrdinalIgnoreCase) ||
+                  item.Id.StartsWith("openlibrary:") && uri.Host == "openlibrary.org")) throw ApiException.Upstream();
+        }
+        return result;
+    }
+
     public async Task<PythonRankedItem[]> RankRecommendationsAsync(PythonRankRequest input, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "internal/rank") { Content = JsonContent.Create(input, options: Json) };
         var (items, _) = await SendAsync<PythonRankedItem[]>(request, ct);
         var ids = input.Candidates.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
-        if (items.Length != Math.Min(5, input.Candidates.Length))
+        var eligible = input.Candidates.Count(c => !(input.Analysis.ExcludedCategories ?? []).Contains(c.Category) &&
+            ((input.Analysis.WantedCategories ?? []).Length == 0 || input.Analysis.WantedCategories!.Contains(c.Category)));
+        if (items.Length != Math.Min(5, eligible))
         {
             throw ApiException.Upstream();
         }
@@ -40,7 +59,9 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
 
         foreach (var item in items)
         {
-            if (item is null || !ids.Contains(item.Id) || !returnedIds.Add(item.Id))
+            if (item is null || !ids.Contains(item.Id) || !returnedIds.Add(item.Id) ||
+                (input.Analysis.ExcludedCategories ?? []).Contains(input.Candidates.Single(c => c.Id == item.Id).Category) ||
+                ((input.Analysis.WantedCategories ?? []).Length > 0 && !input.Analysis.WantedCategories!.Contains(input.Candidates.Single(c => c.Id == item.Id).Category)))
             {
                 throw ApiException.Upstream();
             }
@@ -82,6 +103,22 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
         return a;
     }
 
+    public async Task<PythonVoice> AnalyzeVoiceAsync(Stream wav, CancellationToken ct)
+    {
+        using var multipart = new MultipartFormDataContent();
+        var content = new StreamContent(wav);
+        content.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
+        multipart.Add(content, "file", "audio.wav");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "internal/voice") { Content = multipart };
+        var (result, _) = await SendAsync<PythonVoice>(request, ct, audio: true);
+        if (result.Status is not ("ok" or "insufficient_data") || result.Transcript is null || result.Transcript.Length > 8000 ||
+            result.Features is null || string.IsNullOrWhiteSpace(result.ModelVersion) ||
+            (result.Status == "ok" && (!PythonContract.Probabilities(result.Probabilities) || string.IsNullOrWhiteSpace(result.Transcript))) ||
+            (result.Status == "insufficient_data" && (result.Probabilities is not null || result.Transcript.Length > 0)))
+            throw ApiException.Upstream();
+        return result;
+    }
+
     public async Task<PythonHealth> CheckHealthAsync(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "health");
@@ -91,12 +128,12 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
         return health;
     }
 
-    private static bool IsAnalysisMode(string mode) => mode is "demo" or "openai" or "deepseek";
+    private static bool IsAnalysisMode(string mode) => mode is "demo" or "openai" or "deepseek" or "local";
 
     private async Task<(T Value, string Mode)> SendAsync<T>(HttpRequestMessage request, CancellationToken ct, bool audio = false)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(options.Value.TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(request.RequestUri?.ToString() == "internal/voice" ? 210 : options.Value.TimeoutSeconds));
         try
         {
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);

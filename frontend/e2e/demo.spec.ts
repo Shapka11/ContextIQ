@@ -34,8 +34,9 @@ test('real guest → Python recommendations → feedback → history reload → 
   const response = await checkinResponse
   expect(response.status()).toBe(200)
   const result = await response.json()
-  expect(result.moodEntry.analysisMode).toBe('demo')
-  expect(result.moodEntry.analysis.themes).toContain('spider-man')
+  expect(['demo', 'local']).toContain(result.moodEntry.analysisMode)
+  if (result.moodEntry.analysisMode === 'demo') expect(result.moodEntry.analysis.themes).toContain('spider-man')
+  else expect(result.moodEntry.analysis.modelVersion).toMatch(/^local-/)
   await expect(page.locator('.recommendation-card')).toHaveCount(5)
   await expect(page.locator('.recommendation-card').last()).toHaveCSS('opacity', '1')
   const feedbackResponse = page.waitForResponse(r => r.url().endsWith('/api/feedback'))

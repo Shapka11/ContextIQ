@@ -1,6 +1,5 @@
 import { Activity, AudioLines, Clock, Radio, Waves, Zap } from 'lucide-react'
 import type { AudioFeatures } from '../../types/api'
-import { DEMO_MODE } from '../../lib/session'
 export function AudioAnalysisPanel({ features }: { features: AudioFeatures }) {
   const items = [
     { label: 'Длительность', value: features.durationSeconds.toFixed(2), unit: 'с', icon: Clock },
@@ -32,10 +31,7 @@ export function AudioAnalysisPanel({ features }: { features: AudioFeatures }) {
   ]
   return (
     <section className="audio-analysis" aria-label="Физические характеристики звука">
-      <h3>{DEMO_MODE ? 'Тестовый сигнал: синус 440 Гц, 2 с' : 'Звук в числах'}</h3>
-      {DEMO_MODE && (
-        <p className="field-hint">Фиксированные данные демонстрации; не измерения вашей записи.</p>
-      )}
+      <h3>Звук в числах</h3>
       <div className="audio-metrics">
         {items.map(({ label, value, unit, icon: Icon }) => (
           <div key={label}>
@@ -48,8 +44,7 @@ export function AudioAnalysisPanel({ features }: { features: AudioFeatures }) {
         ))}
       </div>
       <p className="field-hint">
-        Амплитуды нормированы к цифровой шкале, не измерены в дБ SPL. Эти параметры описывают сигнал
-        и сами по себе не определяют эмоции.
+        RMS и пиковая амплитуда — в относительных единицах, частоты — в герцах.
       </p>
     </section>
   )

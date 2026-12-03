@@ -13,7 +13,7 @@ public static class CheckInEndpoints
         api.MapPost("/checkins", async (CheckInRequest request, ClaimsPrincipal user, RecommendationService service, CancellationToken ct) =>
             Results.Ok(await service.CheckInAsync(CurrentUser.Id(user), request, ct)))
             .WithName("CreateCheckIn").WithTags("Check-ins").WithSummary("Проанализировать настроение и получить рекомендации")
-            .WithDescription("Пример: {\"text\":\"Я устал, хочу отдохнуть\",\"emoji\":\"😴\"}. Анализ и ранжирование выполняет Python. Поле analysisMode содержит demo, openai или deepseek.")
+            .WithDescription("Пример: {\"text\":\"Я устал, хочу отдохнуть\",\"emoji\":\"😴\",\"state\":\"tired\",\"goal\":\"support\"}. Локальные модели анализируют текст и голос; эмодзи задаёт состояние явно. Для голоса передайте voiceInputId после POST /api/audio/voice.")
             .Produces<CheckInResponse>().ProducesProblem(400).ProducesProblem(502).ProducesProblem(503).RequireRateLimiting("ai");
 
         api.MapGet("/history", async (int? page, int? pageSize, ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>

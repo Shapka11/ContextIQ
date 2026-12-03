@@ -4,10 +4,11 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, LoaderCircle, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { moodApi } from '../../api'
-import type { CheckInRequest, Goal } from '../../types/api'
+import type { CheckInRequest, Goal, SelectedState } from '../../types/api'
 import { Button } from '../ui/button'
 import { ErrorState } from '../ui/states'
-import { AudioRecorder } from '../audio/AudioRecorder'
+import { VoiceRecorder } from '../audio/VoiceRecorder'
+const selectedStates: SelectedState[] = ['happy', 'sad', 'tired', 'angry', 'confident', 'excited', 'calm', 'overloaded']
 const emojis = [
   ['😊', 'Радостно'],
   ['😔', 'Грустно'],
@@ -22,6 +23,9 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
   const [text, setText] = useState(initialText)
   const [emoji, setEmoji] = useState('')
   const [goal, setGoal] = useState<Goal>('support')
+  const [voiceInputId, setVoiceInputId] = useState<string>()
+  const [voiceBusy, setVoiceBusy] = useState(false)
+  const [voiceRevision, setVoiceRevision] = useState(0)
   const [validation, setValidation] = useState('')
   const navigate = useNavigate()
   const client = useQueryClient()
@@ -31,6 +35,8 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
     if (previousExample.current !== initialText) {
       previousExample.current = initialText
       setText(initialText)
+      setVoiceInputId(undefined)
+      setVoiceRevision(value => value + 1)
     }
   }, [initialText])
   useEffect(() => () => controller.current?.abort(), [])
@@ -48,13 +54,15 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
   })
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!text.trim() && !emoji) {
-      setValidation('Расскажите о настроении или выберите эмодзи.')
-      toast.error('Добавьте текст или эмодзи')
+    if (voiceBusy || mutation.isPending) return
+    if (!text.trim() && !emoji && !voiceInputId) {
+      setValidation('Расскажи о настроении, распознай запись или выбери эмодзи.')
+      toast.error('Добавь текст, голос или эмодзи')
       return
     }
     setValidation('')
-    mutation.mutate({ text: text.trim(), emoji })
+    const stateIndex = emojis.findIndex(([value]) => value === emoji)
+    mutation.mutate({ text: text.trim(), emoji, goal, state: stateIndex >= 0 ? selectedStates[stateIndex] : undefined, voiceInputId })
   }
   return (
     <form onSubmit={submit} className="scanner panel">
@@ -86,9 +94,10 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
         </div>
       </div>
       <div className="emoji-heading">
-        <span>Или выбери настроение</span>
-        <span className="muted">Одним касанием</span>
+        <span>Или укажи своё состояние</span>
+        <span className="muted">Твой выбор имеет приоритет</span>
       </div>
+      {emoji && <p className="field-hint">Ты указал: {emojis.find(([value]) => value === emoji)?.[1]}. Нажми эмодзи ещё раз, чтобы оставить оценку моделям.</p>}
       <div className="emoji-grid">
         {emojis.map(([value, label]) => (
           <button
@@ -114,6 +123,7 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
               type="button"
               className={goal === value ? 'selected' : ''}
               aria-pressed={goal === value}
+              disabled={mutation.isPending}
               onClick={() => setGoal(value)}
             >
               {i === 0 ? '☀' : '↗'} {i === 0 ? 'Поддержать настроение' : 'Изменить настроение'}
@@ -122,21 +132,25 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
         </div>
       </fieldset>
       <p className="field-hint" id="mood-help">
-        Цель — твой ориентир на этом экране. Текущая версия анализа её не учитывает.
+        Цель учитывается при подборе. Явные желания и исключения из текста имеют приоритет.
       </p>
-      <AudioRecorder />
+      <VoiceRecorder key={voiceRevision} disabled={mutation.isPending} onBusyChange={setVoiceBusy}
+        onNewRecording={() => setVoiceInputId(undefined)}
+        onResult={(value) => { setText(value.transcript); setVoiceInputId(value.id); setValidation('') }} />
+      {voiceInputId && <div className="voice-attached"><span>Голос учтётся вместе с текстом. Расшифровку можно исправить выше.</span>
+        <button type="button" disabled={mutation.isPending || voiceBusy} onClick={() => { setVoiceInputId(undefined); setVoiceRevision(value => value + 1) }}>Убрать голос из запроса</button></div>}
       {validation && (
         <p className="validation" role="alert">
           {validation}
         </p>
       )}
       {mutation.isError && <ErrorState error={mutation.error} />}
-      <Button className="find-vibe" disabled={mutation.isPending}>
+      <Button className="find-vibe" disabled={mutation.isPending || voiceBusy}>
         {mutation.isPending ? (
           <>
             <LoaderCircle className="spin" size={19} /> Анализируем твой контекст…
           </>
-        ) : (
+        ) : voiceBusy ? <><LoaderCircle className="spin" size={19} /> Подготавливаем голос…</> : (
           <>
             <Sparkles size={19} /> Найти мой вайб <ArrowRight size={19} />
           </>
@@ -155,7 +169,7 @@ export function MoodScanner({ initialText = '' }: { initialText?: string }) {
         </div>
       )}
       <p className="scanner-privacy">
-        Сохраняются только отправленные текст и эмодзи. Это предположение о настроении, не диагноз.
+        Текст и результаты сохраняются в истории. Запись голоса не сохраняется.
       </p>
     </form>
   )

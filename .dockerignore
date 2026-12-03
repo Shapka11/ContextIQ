@@ -1,4 +1,6 @@
 .git
+.npm-cache
+**/bin*
 .idea
 .venv
 **/.venv

@@ -22,8 +22,14 @@ export function RecommendationExplanation({ text }: { text: string }) {
       </span>
       {valid && values ? (
         <>
-          <p>Сигналы, которые учёл алгоритм подбора:</p>
-          <div className="explanation-metrics">
+          <ul className="recommendation-reasons">
+            {values[1] > .5 && <li>Есть совпадение с интересами из твоего профиля.</li>}
+            <li>Учтены настроение, цель подбора и контекст запроса.</li>
+            {values[3] === 1 && <li>Эта карточка ещё не попадала в твои подборки.</li>}
+          </ul>
+          <details>
+            <summary>Подробности оценки</summary>
+            <div className="explanation-metrics">
             {values.map((value, i) => (
               <div key={labels[i]} title={descriptions[i]}>
                 <span>
@@ -35,10 +41,7 @@ export function RecommendationExplanation({ text }: { text: string }) {
                 </div>
               </div>
             ))}
-          </div>
-          <details>
-            <summary>Ответ сервиса</summary>
-            <p>{text}</p>
+            </div>
           </details>
         </>
       ) : (

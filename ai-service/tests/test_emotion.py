@@ -41,7 +41,7 @@ def test_negation_and_repeatability():
     assert demo_analyze(request) == demo_analyze(request)
 
 
-@pytest.mark.parametrize("change", [{"mood": "angry"}, {"energy": 1.1}, {"valence": -2}, {"confidence": -0.1}, {"energy": float("nan")}, {"unknown": 1}])
+@pytest.mark.parametrize("change", [{"mood": "unknown"}, {"energy": 1.1}, {"valence": -2}, {"confidence": -0.1}, {"energy": float("nan")}, {"unknown": 1}])
 def test_analysis_json_validation(change):
     payload = {"mood":"neutral", "energy":0.5, "valence":0, "themes":[], "confidence":0.4}
     with pytest.raises(ValidationError):

@@ -16,7 +16,6 @@ import { motion } from 'motion/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Brand } from './Brand'
 import { healthApi } from '../../api'
-import { DEMO_MODE } from '../../lib/session'
 import { useSession } from '../../hooks/useSession'
 const links = [
   { to: '/dashboard', label: 'Моё настроение', short: 'Сканер', icon: ScanLine },
@@ -99,13 +98,11 @@ export function AppLayout() {
           <div className="topbar-right">
             <span className={`connection ${health.isError ? 'offline' : ''}`}>
               <span className="status-dot" />
-              {DEMO_MODE
-                ? 'Демо-режим'
-                : health.isPending
+              {health.isPending
                   ? 'Подключаемся'
                   : health.isError
-                    ? 'API недоступен'
-                    : 'Сервисы подключены'}
+                    ? 'Сервис недоступен'
+                    : 'Анализ доступен'}
             </span>
             <button
               className="icon-button"
@@ -119,12 +116,6 @@ export function AppLayout() {
             </Link>
           </div>
         </header>
-        {DEMO_MODE && (
-          <div className="demo-banner">
-            Демо-режим · фиксированные тестовые сценарии, без обращений к AI. Данные сбрасываются
-            при перезагрузке.
-          </div>
-        )}
         {!token && (
           <div className="demo-banner">
             Сессия недоступна или истекла. <Link to="/">Начать новую сессию →</Link>

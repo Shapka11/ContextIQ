@@ -16,9 +16,12 @@ class Settings:
     timeout_seconds: float = 20.0
     max_audio_bytes: int = 20 * 1024 * 1024
     max_audio_seconds: float = 120.0
+    models_dir: str = str(ROOT.parent / ".local/ml/models")
+    asr_base_url: str = "http://asr:8080"
+    ranking_mode: str = "formula"
 
     def __post_init__(self):
-        if self.emotion_mode not in {"auto", "demo", "openai", "deepseek"}:
+        if self.emotion_mode not in {"auto", "demo", "openai", "deepseek", "local"}:
             raise ValueError("EMOTION_MODE must be auto, demo, openai or deepseek")
         if self.emotion_mode == "openai" and not self.api_key:
             raise ValueError("OPENAI_API_KEY is required for openai mode")
@@ -49,4 +52,7 @@ def load_settings(*, emotion_mode: str | None = None) -> Settings:
         timeout_seconds=float(os.getenv(f"{provider}_TIMEOUT_SECONDS", "20")),
         max_audio_bytes=int(os.getenv("MAX_AUDIO_BYTES", str(20 * 1024 * 1024))),
         max_audio_seconds=float(os.getenv("MAX_AUDIO_SECONDS", "120")),
+        models_dir=os.getenv("MODELS_DIR", str(ROOT.parent / ".local/ml/models")),
+        asr_base_url=os.getenv("ASR_BASE_URL", "http://asr:8080"),
+        ranking_mode=os.getenv("RANKING_MODE", "formula"),
     )

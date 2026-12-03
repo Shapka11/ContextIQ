@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Sparkles, Zap } from 'lucide-react'
 import type { Category, CheckInResponse, Goal } from '../types/api'
-import { categories, moods, percent, tagLabel } from '../lib/utils'
+import { categories, moods, percent, tagLabel, selectedStates } from '../lib/utils'
 import { RecommendationCard } from '../components/recommendations/RecommendationCard'
 import { Button } from '../components/ui/button'
 import { EmptyState } from '../components/ui/states'
@@ -15,8 +15,8 @@ export default function ResultsPage() {
   if (!result)
     return (
       <EmptyState
-        title="Твой вайб ещё впереди"
-        text="Расскажи о своём настроении, и здесь появится персональная подборка. Результат текущего сеанса не сохраняется в браузере после перезагрузки."
+        title="Сначала расскажи о настроении"
+        text="После анализа здесь появится твоя подборка."
       >
         <Button asChild>
           <Link to="/dashboard">
@@ -27,27 +27,29 @@ export default function ResultsPage() {
     )
   const { moodEntry, recommendations } = result
   const { analysis } = moodEntry
-  const mood = moods[analysis.mood]
+  const selected = moodEntry.state ? selectedStates[moodEntry.state] : undefined
+  const mood = selected ?? moods[analysis.mood]
+  const uncertain = !selected && analysis.uncertain
+  const effectiveGoal = moodEntry.goal ?? goal ?? 'support'
+  const emotionKeys = ['happy', 'sad', 'angry', 'neutral'] as const
   return (
     <>
       <div className="page-heading">
-        <span className="eyebrow">СОБРАНО В ТВОЁМ КОНТЕКСТЕ</span>
+        <span className="eyebrow">ТВОЯ ПОДБОРКА</span>
         <h1>
-          Кажется, это <span className="gradient-text">твой вайб.</span>
+          Под <span className="gradient-text">твоё настроение.</span>
         </h1>
-        <p>Маленькие открытия, которые могут откликнуться прямо сейчас.</p>
+        <p>Музыка, фильмы, книги и занятия с учётом твоего запроса.</p>
       </div>
       <section className="vibe-banner">
-        <div className="vibe-mood-emoji">{mood.emoji}</div>
+        <div className="vibe-mood-emoji">{uncertain ? '🤔' : mood.emoji}</div>
         <div className="vibe-summary">
           <span className="eyebrow">
-            <Sparkles size={13} /> ПРЕДПОЛАГАЕМОЕ НАСТРОЕНИЕ
+            <Sparkles size={13} /> {selected ? 'ТВОЙ ВЫБОР' : 'АНАЛИЗ НАСТРОЕНИЯ'}
           </span>
-          <h2>{mood.label}</h2>
+          <h2>{uncertain ? 'Настроение не определено' : mood.label}</h2>
           <p>
-            Анализ текста и эмодзи выделил темы:{' '}
-            {analysis.themes.length ? analysis.themes.map(tagLabel).join(', ') : 'не обнаружены'}.
-            Уверенность алгоритма — {percent(analysis.confidence)}, это не клиническая оценка.
+            {selected ? 'Состояние выбрано тобой.' : `По ${analysis.distributions?.voice ? 'тексту и голосу' : 'тексту'}. Уверенность — ${percent(analysis.confidence)}.`}
           </p>
           <div className="tags">
             {analysis.themes.map((theme) => (
@@ -64,19 +66,29 @@ export default function ResultsPage() {
           </div>
           <span>
             Твой ориентир{' '}
-            <strong>{goal === 'change' ? 'Изменить настроение' : 'Поддержать настроение'}</strong>
+            <strong>{effectiveGoal === 'change' ? 'Изменить настроение' : 'Поддержать настроение'}</strong>
           </span>
-          <small>Ориентир не участвует в ранжировании API.</small>
         </div>
       </section>
-      {moodEntry.analysisMode === 'demo' && (
-        <div className="mode-note">
-          <Sparkles size={15} />{' '}
-          {import.meta.env.VITE_DEMO_MODE === 'true'
-            ? 'Тестовый сценарий Frontend.'
-            : 'AI-сервис работает в режиме demo: детерминированные правила, без LLM.'}
-        </div>
-      )}
+      <section className="request-context panel" aria-label="Контекст подбора">
+        {moodEntry.text && <p className="request-quote">«{moodEntry.text}»</p>}
+        {!!analysis.wantedCategories?.length && <p><strong>Хочется:</strong> {analysis.wantedCategories.map(value => categories[value]).join(', ')}</p>}
+        {!!analysis.excludedCategories?.length && <p><strong>Не предлагать:</strong> {analysis.excludedCategories.map(value => categories[value]).join(', ')}</p>}
+        {!analysis.wantedCategories?.length && <p>Категории — по интересам из профиля.</p>}
+      </section>
+      {(result.catalogStatus === 'unavailable' || result.catalogStatus === 'partial') && <p className="field-hint">Часть внешних источников сейчас недоступна. Для них использована локальная подборка.</p>}
+      <details className="analysis-details">
+        <summary>Как получен анализ</summary>
+        <p>{moodEntry.analysisMode === 'local' ? 'Текст и голос анализируются локальными моделями. Эмодзи — явный выбор состояния.' : 'Сохранённый результат предыдущей версии анализа.'}</p>
+        {Object.entries(analysis.distributions ?? {}).filter(([source]) => source !== 'selection').map(([source, values]) => <div className="analysis-source" key={source}>
+          <strong>{source === 'text' ? 'По тексту' : 'По звучанию голоса'}</strong>
+          {emotionKeys.map((key, index) => <div className="probability-row" key={key}>
+            <span>{moods[key].label}</span><meter min="0" max="1" value={values[index] ?? 0} aria-label={`${source === 'text' ? 'Текст' : 'Голос'}: ${moods[key].label}`} /><span>{percent(values[index] ?? 0)}</span>
+          </div>)}
+        </div>)}
+        {analysis.intentSource === 'explicit_text' && <p>Учтены пожелания и исключения из текста.</p>}
+        {analysis.modelVersion && <small>Версия анализа: {analysis.modelVersion}</small>}
+      </details>
       <div className="results-toolbar">
         <div className="filter-tabs" aria-label="Категории рекомендаций">
           {(['all', ...Object.keys(categories)] as (Category | 'all')[]).map((value) => (
@@ -104,15 +116,12 @@ export default function ResultsPage() {
       </div>
       {!recommendations.some((r) => category === 'all' || r.item.category === category) && (
         <EmptyState
-          title="В этой категории пока тихо"
-          text="В ответе сервиса нет рекомендаций этой категории. Посмотри остальные варианты."
+          title="В этой категории пока нет рекомендаций"
+          text="Посмотри другие категории."
         />
       )}
-      <p className="field-hint">
-        Совпадение — score алгоритма подбора, а не рейтинг произведения. Иллюстрации тематические.
-      </p>
       <div className="result-bottom">
-        <p>Другой момент — другой контекст.</p>
+        <p>Хочется чего-то другого?</p>
         <Button asChild variant="secondary">
           <Link to="/dashboard">
             Новый чек-ин <ArrowRight size={16} />

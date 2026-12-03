@@ -1,8 +1,7 @@
 import type { GuestSession } from '../types/api'
 type StoredSession = GuestSession & { customOptions?: Record<string, string> }
 
-export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true'
-const key = DEMO_MODE ? 'contextiq.demo.session' : 'contextiq.session'
+const key = 'contextiq.session'
 export const sessionStore = {
   get(): StoredSession | null {
     try {

@@ -20,6 +20,7 @@ public sealed class PythonStub : HttpMessageHandler
     public bool UnknownRankId { get; set; }
     public bool RejectAudio { get; set; }
     public PythonRankRequest? LastRank { get; private set; }
+    public PythonAnalyzeRequest? LastAnalyze { get; private set; }
     public List<string> Paths { get; } = [];
     public static readonly PythonAnalysis Analysis = new("stressed", 0.25, -0.4, ["relax"], 0.8);
 
@@ -35,8 +36,9 @@ public sealed class PythonStub : HttpMessageHandler
                 break;
             case "/internal/analyze":
                 var body = await request.Content!.ReadFromJsonAsync<PythonAnalyzeRequest>(ct);
+                LastAnalyze = body;
                 Assert.NotNull(body);
-                Assert.True(!string.IsNullOrWhiteSpace(body.Text) || !string.IsNullOrWhiteSpace(body.Emoji));
+                Assert.True(!string.IsNullOrWhiteSpace(body.Text) || !string.IsNullOrWhiteSpace(body.Emoji) || body.State is not null || body.VoiceProbabilities is not null);
                 response = Json(Analysis);
                 response.Headers.Add("X-Analysis-Mode", "demo");
                 break;
@@ -54,6 +56,10 @@ public sealed class PythonStub : HttpMessageHandler
                 Assert.Contains("RIFF", System.Text.Encoding.Latin1.GetString(bytes));
                 response = RejectAudio ? new(HttpStatusCode.UnprocessableEntity) { Content = JsonContent.Create(new { detail = "secret" }) }
                     : Json(new PythonAudioFeatures(1, 8000, 0.35, 0.5, 440, 440));
+                break;
+            case "/internal/voice":
+                response = Json(new PythonVoice("Хочу музыку", [0.1, 0.7, 0.1, 0.1],
+                    new PythonAudioFeatures(1, 8000, 0.35, 0.5, 440, 440), "test-audio-v1", "whisper-base", "ok"));
                 break;
             default: throw new InvalidOperationException(request.RequestUri.ToString());
         }

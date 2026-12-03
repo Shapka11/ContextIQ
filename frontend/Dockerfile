@@ -1,9 +1,9 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --registry=https://registry.npmjs.org/
 COPY frontend/ ./
-ENV VITE_API_BASE_URL="" VITE_DEMO_MODE=false
+ENV VITE_API_BASE_URL=""
 RUN npm run build
 
 FROM nginx:stable-alpine

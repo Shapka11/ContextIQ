@@ -12,7 +12,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { feedbackApi } from '../../api'
-import { categories, percent, safeUrl, tagLabel } from '../../lib/utils'
+import { categories, safeUrl, tagLabel } from '../../lib/utils'
 import type { Recommendation } from '../../types/api'
 import { Button } from '../ui/button'
 import { ErrorState } from '../ui/states'
@@ -54,10 +54,11 @@ export function RecommendationCard({
           <span className="eyebrow">{categories[item.category]}</span>
           <span className="match-score">
             <Sparkles size={12} />
-            {percent(recommendation.score)} совпадение
+            {Math.round(recommendation.score * 100)} баллов
           </span>
         </div>
         <h3>{item.title}</h3>
+        {item.source && <p className="field-hint">Источник: {item.source}</p>}
         <div className="tags">
           {item.tags.map((tag) => (
             <span key={tag}>{tagLabel(tag)}</span>
@@ -82,7 +83,7 @@ export function RecommendationCard({
           {url && (
             <Button asChild variant="ghost" size="sm">
               <a href={url} target="_blank" rel="noopener noreferrer">
-                Открыть <ExternalLink size={14} />
+                {item.source === 'Apple iTunes' ? 'Открыть в iTunes' : item.source === 'Open Library' ? 'Открыть в Open Library' : 'Открыть'} <ExternalLink size={14} />
               </a>
             </Button>
           )}

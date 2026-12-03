@@ -18,11 +18,11 @@ const messages: Record<number, string> = {
   422: 'Не удалось прочитать запись. Нужен корректный PCM WAV.',
   429: 'Слишком много запросов. Попробуйте через минуту.',
   502: 'Сервис анализа вернул ошибку. Попробуйте позже.',
-  503: 'Сервис анализа временно недоступен. Проверьте запуск Backend и AI-сервиса.',
+  503: 'Анализ сейчас недоступен. Повторите запрос через некоторое время.',
 }
 export async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 65_000)
+  const timer = setTimeout(() => controller.abort(), path === '/api/audio/voice' ? 220_000 : 65_000)
   const abort = () => controller.abort()
   options.signal?.addEventListener('abort', abort, { once: true })
   if (options.signal?.aborted) controller.abort()
@@ -54,7 +54,7 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
         0,
         options.signal?.aborted ? 'Запрос отменён.' : 'Время ожидания истекло. Попробуйте ещё раз.',
       )
-    throw new ApiError(0, 'Нет соединения с Backend. Проверьте адрес API и запуск сервера.')
+    throw new ApiError(0, 'Не удалось связаться с приложением. Проверьте соединение и попробуйте ещё раз.')
   } finally {
     clearTimeout(timer)
     options.signal?.removeEventListener('abort', abort)

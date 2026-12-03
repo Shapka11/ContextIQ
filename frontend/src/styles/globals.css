@@ -3183,3 +3183,49 @@ html {
 .explanation summary {
   cursor: pointer;
 }
+
+/* Multimodal analysis: keep the existing layout and make source/context legible. */
+.voice-attached, .voice-processing, .voice-result {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.voice-attached, .voice-processing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.voice-attached button, .voice-processing button { color: var(--purple); text-decoration: underline; }
+.voice-result strong { display: block; color: var(--text); }
+.voice-result p, .voice-result > span { color: var(--muted); font-size: 11px; }
+.voice-result p { margin: 5px 0; }
+.request-context { padding: 17px 22px; margin: 16px 0; }
+.request-context p { font-size: 12px; overflow-wrap: anywhere; }
+.request-context p + p { margin-top: 8px; }
+.request-context .request-quote {
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.analysis-details { padding: 14px 0; color: var(--muted); font-size: 11px; line-height: 1.8; border-bottom: 1px solid var(--line); }
+.analysis-details summary { color: var(--purple); cursor: pointer; }
+.analysis-details > p { margin: 10px 0; max-width: 680px; font-size: 11px; }
+.analysis-details small { color: var(--faint); font-size: 10px; }
+.analysis-source { max-width: 550px; margin: 15px 0; }
+.probability-row { display: grid; grid-template-columns: 120px minmax(60px, 1fr) 42px; align-items: center; gap: 12px; margin: 6px 0; }
+.probability-row meter { width: 100%; height: 8px; accent-color: var(--purple); }
+.probability-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.recommendation-reasons { margin: 10px 0; padding-left: 15px; line-height: 1.8; font-size: 11px; color: var(--muted); }
+.explanation details summary { cursor: pointer; }
+@media (max-width: 480px) {
+  .request-context { padding: 14px; }
+  .probability-row { grid-template-columns: 96px minmax(45px, 1fr) 36px; gap: 7px; font-size: 10px; }
+}
