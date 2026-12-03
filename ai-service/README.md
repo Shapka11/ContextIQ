@@ -27,14 +27,23 @@ Swagger: http://127.0.0.1:8000/docs. Схема API: http://127.0.0.1:8000/opena
 
 | Переменная | По умолчанию | Назначение |
 |---|---|---|
-| `EMOTION_MODE` | `auto` | `demo`: правила; `openai`: LLM; `auto`: OpenAI при наличии ключа, иначе demo |
+| `EMOTION_MODE` | `auto` | Режим анализа `demo`, `openai`, `deepseek` или автоматический выбор OpenAI при наличии его ключа |
 | `OPENAI_API_KEY` | Пусто | Ключ OpenAI |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Модель анализа |
 | `OPENAI_TIMEOUT_SECONDS` | `20` | Таймаут провайдера |
+| `DEEPSEEK_API_KEY` | Пусто | Ключ DeepSeek для `EMOTION_MODE=deepseek` |
+| `DEEPSEEK_MODEL` | `deepseek-flash` | Модель DeepSeek |
+| `DEEPSEEK_TIMEOUT_SECONDS` | `20` | Таймаут DeepSeek |
 | `MAX_AUDIO_BYTES` | `20971520` | Максимум 20 MiB |
 | `MAX_AUDIO_SECONDS` | `120` | Максимальная длительность |
 
-Demo — детерминированные правила, а не обученная модель. При сбое настроенного OpenAI сервис возвращает ошибку, без переключения на demo. Режим виден в `/health` и заголовке `X-Analysis-Mode`.
+В режиме `demo` работают детерминированные правила. `auto` выбирает `demo`, если ключ OpenAI отсутствует. При сбое OpenAI или DeepSeek сервис возвращает 502. Настроенный режим виден в `/health`, а режим успешного анализа указан в заголовке `X-Analysis-Mode`.
+
+### DeepSeek
+
+Для локального запуска добавьте `EMOTION_MODE=deepseek` и `DEEPSEEK_API_KEY` в `ai-service/.env`. Для Docker Compose задайте обе переменные в корневом `.env` или в окружении и выполните `docker compose up -d --build` из корня проекта.
+
+После запуска отправьте текст или эмодзи через приложение. Поле `moodEntry.analysisMode` ответа `POST /api/checkins` должно содержать `deepseek`. Текст и эмодзи передаются в API DeepSeek для анализа.
 
 ## API
 

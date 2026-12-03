@@ -1,11 +1,17 @@
 import asyncio
+import json
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
+from openai import AsyncOpenAI
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import Settings, load_settings
+from app.main import create_app
 from app.schemas import AnalyzeRequest, MoodAnalysis
 from app.services.emotion import EmotionAnalyzer, EmotionUnavailable, demo_analyze
 
@@ -76,5 +82,49 @@ def test_openai_refusal_or_invalid_structure_with_mock(parsed):
 def test_settings_invalid_mode_and_no_key():
     with pytest.raises(ValueError):
         Settings(emotion_mode="openai")
+    with pytest.raises(ValueError, match="DEEPSEEK_API_KEY"):
+        Settings(emotion_mode="deepseek")
     with pytest.raises(ValueError):
         Settings(emotion_mode="unknown")
+
+
+@pytest.mark.parametrize("provider_content,provider_status,expected_status", [
+    ('{"mood":"sad","energy":0.2,"valence":-0.5,"themes":["relax"],"confidence":0.8}', 200, 200),
+    ("   ", 200, 502),
+    ('{"mood":"unknown"}', 200, 502),
+    ("internal provider error", 401, 502),
+])
+def test_deepseek_http_contract(monkeypatch, provider_content, provider_status, expected_status):
+    monkeypatch.setenv("EMOTION_MODE", "deepseek")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek-test-placeholder")
+    monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-flash")
+    monkeypatch.setenv("OPENAI_API_KEY", "other-test-placeholder")
+
+    def completion(request):
+        body = json.loads(request.content)
+        assert str(request.url) == "https://api.deepseek.com/chat/completions"
+        assert request.headers["authorization"] == "Bearer deepseek-test-placeholder"
+        assert body["model"] == "deepseek-flash"
+        assert body["response_format"] == {"type": "json_object"}
+        assert body["thinking"] == {"type": "disabled"}
+        assert json.loads(body["messages"][1]["content"]) == {"text": "Хочу отдохнуть", "emoji": "😔"}
+        return httpx.Response(provider_status, json={
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {
+                "role": "assistant", "content": provider_content,
+            }}],
+        })
+
+    transport = httpx.MockTransport(completion)
+    monkeypatch.setattr("app.services.emotion.AsyncOpenAI", partial(
+        AsyncOpenAI, http_client=httpx.AsyncClient(transport=transport),
+    ))
+
+    with TestClient(create_app(load_settings())) as client:
+        assert client.get("/health").json()["textAnalysisMode"] == "deepseek"
+        response = client.post("/internal/analyze", json={"text": "Хочу отдохнуть", "emoji": "😔"})
+    assert response.status_code == expected_status
+    if expected_status == 200:
+        assert response.headers["X-Analysis-Mode"] == "deepseek"
+        assert response.json()["mood"] == "sad"
+    else:
+        assert response.json()["detail"] == "Text analysis provider unavailable or invalid response"

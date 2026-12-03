@@ -480,6 +480,10 @@ html {
   color: var(--muted);
   font-weight: 400;
 }
+.breadcrumb a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 .breadcrumb > span {
   color: #555261;
 }
@@ -1328,6 +1332,13 @@ html {
 .preference-group h3 {
   margin: 10px 0 15px;
   font-size: 14px;
+}
+.custom-preference-input {
+  margin-top: 12px;
+}
+.custom-preference-tag {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .chips {
   display: flex;

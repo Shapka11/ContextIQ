@@ -92,7 +92,7 @@ export function AppLayout() {
       <div className="app-body">
         <header className="topbar">
           <div className="breadcrumb">
-            Твоё пространство <span>/</span>{' '}
+            <Link to="/dashboard">Твоё пространство</Link> <span>/</span>{' '}
             <strong>{links.find((l) => l.to === location.pathname)?.label ?? 'ContextIQ'}</strong>
           </div>
           <Brand />

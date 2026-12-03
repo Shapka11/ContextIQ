@@ -19,16 +19,19 @@ public sealed class PythonAiClientTests
     private static PythonAiClient Client(HttpMessageHandler handler, int seconds = 2) => new(
         new HttpClient(handler) { BaseAddress = new("http://python.test/"), Timeout = Timeout.InfiniteTimeSpan },
         Options.Create(new PythonAiOptions { TimeoutSeconds = seconds }), NullLogger<PythonAiClient>.Instance);
-    private static HttpResponseMessage Response(string json, bool withMode = true)
+    private static HttpResponseMessage Response(string json, bool withMode = true, string mode = "demo")
     {
         var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
-        if (withMode) response.Headers.Add("X-Analysis-Mode", "demo");
+        if (withMode) response.Headers.Add("X-Analysis-Mode", mode);
         return response;
     }
     private const string ValidAnalysis = "{\"mood\":\"sad\",\"energy\":0.2,\"valence\":-0.5,\"themes\":[\"relax\"],\"confidence\":0.8}";
 
-    [Fact]
-    public async Task Analyze_SendsOnlyCamelCaseContractAndReadsMode()
+    [Theory]
+    [InlineData("demo")]
+    [InlineData("openai")]
+    [InlineData("deepseek")]
+    public async Task Analyze_SendsOnlyCamelCaseContractAndReadsMode(string mode)
     {
         var client = Client(new Handler(async (request, ct) =>
         {
@@ -37,11 +40,22 @@ public sealed class PythonAiClientTests
             var json = await request.Content!.ReadFromJsonAsync<JsonElement>(ct);
             Assert.Equal("Привет", json.GetProperty("text").GetString());
             Assert.Equal(2, json.EnumerateObject().Count());
-            return Response(ValidAnalysis);
+            return Response(ValidAnalysis, mode: mode);
         }));
         var analysis = await client.AnalyzeMoodAsync(new("Привет", "🙂"), default);
         Assert.Equal("sad", analysis.Analysis.Mood);
-        Assert.Equal("demo", analysis.Mode);
+        Assert.Equal(mode, analysis.Mode);
+    }
+
+    [Fact]
+    public async Task CheckHealth_AcceptsDeepSeekMode()
+    {
+        var client = Client(new Handler((_, _) =>
+            Task.FromResult(PythonStub.Json(new PythonHealth("ok", "deepseek", "1.0.0")))));
+
+        var health = await client.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Equal("deepseek", health.TextAnalysisMode);
     }
 
     [Theory]

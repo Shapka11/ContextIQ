@@ -21,7 +21,7 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "internal/analyze") { Content = JsonContent.Create(input, options: Json) };
         var (analysis, mode) = await SendAsync<PythonAnalysis>(request, ct);
-        if (!PythonContract.Analysis(analysis) || mode is not ("demo" or "openai")) throw ApiException.Upstream();
+        if (!PythonContract.Analysis(analysis) || !IsAnalysisMode(mode)) throw ApiException.Upstream();
         return new(analysis, mode);
     }
 
@@ -86,10 +86,12 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "health");
         var (health, _) = await SendAsync<PythonHealth>(request, ct);
-        if (health.Status != "ok" || health.TextAnalysisMode is not ("demo" or "openai") || string.IsNullOrWhiteSpace(health.Version))
+        if (health.Status != "ok" || !IsAnalysisMode(health.TextAnalysisMode) || string.IsNullOrWhiteSpace(health.Version))
             throw ApiException.Upstream();
         return health;
     }
+
+    private static bool IsAnalysisMode(string mode) => mode is "demo" or "openai" or "deepseek";
 
     private async Task<(T Value, string Mode)> SendAsync<T>(HttpRequestMessage request, CancellationToken ct, bool audio = false)
     {

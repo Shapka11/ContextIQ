@@ -60,7 +60,7 @@ PostgreSQL можно запустить через `compose.yaml`, предва
 {"text":"Я устал, хочу отдохнуть","emoji":"😴"}
 ```
 
-Ошибки возвращаются в формате ProblemDetails. При недоступности Python анализ возвращает 503. `analysisMode` показывает режим Python: `demo` или `openai`.
+Ошибки возвращаются в формате ProblemDetails. При недоступности Python анализ возвращает 503. Поле `analysisMode` содержит `demo`, `openai` или `deepseek`.
 
 Примеры запросов для Rider: `ContextIQ.Api/ContextIQ.Api.http`. WAV можно загрузить через Swagger. CORS разрешён для React на `http://localhost:5173`.
 

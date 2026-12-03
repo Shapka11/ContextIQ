@@ -44,12 +44,13 @@ export function PreferenceForm({
     profile?.favoriteCategories ?? [],
   )
   const [custom, setCustom] = useState('')
+  const [customGroup, setCustomGroup] = useState<string>()
   const client = useQueryClient()
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (favoriteGenres: string[]) =>
       profileApi.patch({
-        favoriteGenres: favorite,
-        dislikedGenres: disliked,
+        favoriteGenres,
+        dislikedGenres: disliked.filter((tag) => !favoriteGenres.includes(tag)),
         favoriteCategories: selectedCategories,
       }),
     onSuccess: (response) => {
@@ -78,17 +79,28 @@ export function PreferenceForm({
   }
   function addCustom() {
     const tag = custom.trim().toLowerCase()
-    if (!tag || tag.length > 100 || favorite.length >= 50) return
-    if (!favorite.includes(tag)) toggle(tag)
+    if (!tag || favorite.includes(tag)) {
+      setCustom('')
+      return favorite
+    }
+    if (tag.length > 100 || favorite.length >= 50) {
+      toast.error('До 50 тегов, каждый длиной до 100 символов.')
+      return
+    }
+    toggle(tag)
     setCustom('')
+    return [...favorite, tag]
   }
   const known = groups.flatMap((g) => g.tags)
+  const customTags = favorite.filter((tag) => !known.includes(tag))
   return (
     <form
       className="preferences"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (save.isPending) return
+        const favoriteGenres = addCustom()
+        if (favoriteGenres) save.mutate(favoriteGenres)
       }}
     >
       <div className="preference-grid">
@@ -109,45 +121,64 @@ export function PreferenceForm({
                   {tagLabel(tag)}
                 </button>
               ))}
+              <button
+                type="button"
+                className="chip"
+                aria-expanded={customGroup === group.caption}
+                onClick={() =>
+                  setCustomGroup(customGroup === group.caption ? undefined : group.caption)
+                }
+              >
+                <Plus size={13} /> Другое
+              </button>
             </div>
+            {customGroup === group.caption && (
+              <div className="input-row custom-preference-input">
+                <input
+                  aria-label={`Свой вариант — ${group.title}`}
+                  placeholder="Введи свой вариант"
+                  value={custom}
+                  maxLength={100}
+                  autoFocus
+                  onChange={(e) => setCustom(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      addCustom()
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={addCustom}
+                  disabled={!custom.trim()}
+                >
+                  Добавить
+                </Button>
+              </div>
+            )}
           </section>
         ))}
       </div>
-      <section className="panel preference-group">
-        <h3>Твои интересы своими словами</h3>
-        <div className="input-row">
-          <label className="sr-only" htmlFor="custom-tag">
-            Добавить интерес
-          </label>
-          <input
-            id="custom-tag"
-            placeholder="Например, архитектура"
-            value={custom}
-            maxLength={100}
-            onChange={(e) => setCustom(e.target.value)}
-          />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={addCustom}
-            aria-label="Добавить интерес"
-          >
-            <Plus size={18} />
-          </Button>
-        </div>
-        <div className="chips">
-          {favorite
-            .filter((t) => !known.includes(t))
-            .map((tag) => (
-              <button type="button" key={tag} className="chip selected" onClick={() => toggle(tag)}>
+      {customTags.length > 0 && (
+        <section className="panel preference-group">
+          <h3>Свои варианты</h3>
+          <div className="chips">
+            {customTags.map((tag) => (
+              <button
+                type="button"
+                key={tag}
+                className="chip selected custom-preference-tag"
+                aria-label={`Убрать «${tagLabel(tag)}»`}
+                onClick={() => toggle(tag)}
+              >
                 {tagLabel(tag)} ×
               </button>
             ))}
-        </div>
-        <p className="field-hint">
-          Жанры, активности и интересы хранятся в общем списке тегов предпочтений. До 50 тегов.
-        </p>
-      </section>
+          </div>
+        </section>
+      )}
       <section className="panel preference-group">
         <span className="eyebrow">05 / БЕЗ ЭТОГО</span>
         <h3>Что лучше не предлагать?</h3>
