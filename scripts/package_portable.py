@@ -1,4 +1,3 @@
-"""Package source + a recoverable weight archive, excluding secrets and training data."""
 import hashlib
 import os
 from pathlib import Path

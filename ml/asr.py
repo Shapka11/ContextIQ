@@ -1,4 +1,3 @@
-"""Pinned multilingual Whisper artifacts, shared by download, restore and serving."""
 from pathlib import Path
 
 DEFAULT_MODEL = "small-q5_1"

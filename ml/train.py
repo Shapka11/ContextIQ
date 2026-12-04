@@ -62,7 +62,6 @@ class AudioData(Dataset):
         else:
             samples, rate = sf.read(ROOT / row["path"], dtype="float32")
             samples = resample(samples, rate)
-            # Fixed central crop keeps training/evaluation reproducible; serving uses all windows.
             start = max(0, (len(samples) - WINDOW) // 2)
             mel = logmel(samples[start:start + WINDOW])
             cache.parent.mkdir(parents=True, exist_ok=True)
@@ -206,7 +205,6 @@ def train(task="all", epochs=40, batch=32, device=None, minutes=60, output=None,
             datasets = {p: TextData(rs, tokenizer, themes) for p, rs in partitions.items()}
             model = TextCNN(tokenizer.get_vocab_size(), themes)
         else:
-            # Statistics from training examples only; equal contribution per sample.
             moments = []
             for x, _ in AudioData(partitions["train"]):
                 moments.append((float(x.mean()), float((x * x).mean())))

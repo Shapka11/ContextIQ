@@ -26,7 +26,6 @@ public sealed class CatalogProviderService(AppDbContext db, PythonAiClient pytho
             var id = DbSeeder.CatalogId(row.Id);
             var tags = JsonSerializer.Serialize(row.Tags);
             var moods = JsonSerializer.Serialize(row.Moods);
-            // Both supported databases use JSON strings for arrays and support this parameterized upsert.
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO \"CatalogItems\" (\"Id\", \"SourceId\", \"Title\", \"Category\", \"Tags\", \"MoodTags\", \"Energy\", \"ExternalUrl\") VALUES ({id}, {row.Id}, {row.Title}, {row.Category}, {tags}, {moods}, {row.Energy}, {row.ExternalUrl}) ON CONFLICT (\"SourceId\") DO UPDATE SET \"Title\" = excluded.\"Title\", \"Tags\" = excluded.\"Tags\", \"MoodTags\" = excluded.\"MoodTags\", \"Energy\" = excluded.\"Energy\", \"ExternalUrl\" = excluded.\"ExternalUrl\"", ct);
             items.Add(new CatalogItem { Id = id, SourceId = row.Id, Title = row.Title, Category = row.Category,
                 Tags = row.Tags, MoodTags = row.Moods, Energy = row.Energy, ExternalUrl = row.ExternalUrl });

@@ -1,4 +1,3 @@
-"""Snapshot-only learning to rank. Unrated impressions are never negative examples."""
 import hashlib
 import json
 import sqlite3

@@ -1,4 +1,3 @@
-"""The exact same signal processing is used in training and serving."""
 import math
 
 import numpy as np
@@ -42,6 +41,5 @@ def mfcc_summary(samples):
 
 
 def logmel_gain(mel, gain):
-    """Apply gain in log-power space without lifting the padded silence floor."""
     floor = np.log(1e-8)
     return np.where(mel > floor + 1e-5, np.maximum(mel + 2 * np.log(gain), floor), floor).astype(np.float32)

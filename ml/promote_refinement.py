@@ -1,4 +1,3 @@
-"""Promote the best completed refinements by validation, preserving a rollback."""
 import hashlib
 import json
 import shutil

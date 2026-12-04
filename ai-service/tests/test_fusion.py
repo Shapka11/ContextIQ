@@ -81,5 +81,5 @@ def test_explicit_denial_causes_abstention_instead_of_inventing_another_emotion(
     result = local.analyze(AnalyzeRequest(text="Я не злюсь, всё нормально"))
     assert result.uncertain
     assert result.distributions["text"][2] > .9
-    assert result.mood == "angry"  # retained raw winner, rendered as uncertain
+    assert result.mood == "angry"
     assert not local.analyze(AnalyzeRequest(text="Я злюсь, не хочу музыку")).uncertain

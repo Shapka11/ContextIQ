@@ -1,4 +1,3 @@
-"""Refine emotion branches using validation only; keep existing intent models."""
 import copy
 import json
 import re
@@ -37,7 +36,6 @@ def uncertainty_threshold(probabilities, labels, target_accuracy=.8):
 
 
 def weak_context_labels(rows):
-    """Labels derived only from agent-authored train text; never human truth."""
     cues = [r"\b(?:радуюсь|радостно|хорошее настроение)\b", r"\bгрустно\b", r"\b(?:злюсь|раздражён)\b"]
     for row in rows:
         if row["source"] != "contextiq" or row["split"] != "train":
@@ -77,7 +75,6 @@ def refine_text(minutes=6, linear_analyzer="char_wb", contrastive_weight=1., out
     weights = torch.tensor(counts.sum() / (4 * counts), dtype=torch.float32)
     started = time.monotonic()
     candidates = []
-    # Existing encoder is a reference, not silently selected by a user example.
     reference = TextEmotionCNN(tokenizer.get_vocab_size(), manifest["themes"])
     reference.load_state_dict(original.state_dict())
     reference_logits, _ = predict(reference, valid, "cpu", 64)

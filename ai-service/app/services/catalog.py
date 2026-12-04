@@ -1,4 +1,3 @@
-"""Low-volume, cached user-triggered metadata lookup. Never sends text or audio to providers."""
 import asyncio
 import re
 import time
@@ -72,7 +71,6 @@ class CatalogDiscovery:
             self.cache[key] = (now, items)
             canonical = next((tag for tag in GENRES if QUERY.get(tag, tag) == query), None)
             if canonical and category == "music":
-                # Artist names such as "Animal ДжаZ" are not evidence that a track's genre is Jazz.
                 items = [item for item in items if canonical in item.tags]
                 self.cache[key] = (now, items)
             self.cache.move_to_end(key)
@@ -121,7 +119,6 @@ class CatalogDiscovery:
         for category in dict.fromkeys(request.categories):
             if category == "activity":
                 continue
-            # Prefer a category-relevant canonical topic, never a complete personal check-in.
             valid = {"music": {"jazz", "rock", "classical", "ambient", "relax"},
                      "movie": {"comedy", "science-fiction", "fantasy", "animation", "adventure", "family", "spider-man"},
                      "book": {"fantasy", "science-fiction", "science", "space", "nature", "comedy", "spider-man"}}[category]

@@ -1,4 +1,3 @@
-"""Promote by validation only; never select using test scores."""
 import json
 import shutil
 

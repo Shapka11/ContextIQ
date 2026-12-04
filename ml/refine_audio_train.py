@@ -1,4 +1,3 @@
-"""Train-only gain/SpecAugment, promote only if validation improves."""
 import json
 import time
 

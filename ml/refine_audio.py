@@ -1,4 +1,3 @@
-"""Choose audio inference averaging and calibration on validation, then test once."""
 import json
 import time
 
@@ -38,7 +37,6 @@ def refine_audio(checkpoint=None, output_name="audio-refinement"):
     logits, labels = predictions("validation")
     candidates = []
     for gains in ([1.], [.70710678,1.,1.41421356], [.5,1.,2.]):
-        # Temperature fit uses validation labels; these gains do not change raw recordings.
         temp = calibrated_temperature(logits[1.], labels)
         probability = np.mean([softmax(logits[g]/temp,axis=1) for g in gains],axis=0)
         score = f1_score(labels, probability.argmax(1), average="macro")

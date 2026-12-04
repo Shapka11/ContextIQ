@@ -3184,7 +3184,6 @@ html {
   cursor: pointer;
 }
 
-/* Multimodal analysis: keep the existing layout and make source/context legible. */
 .voice-attached, .voice-processing, .voice-result {
   margin-top: 12px;
   padding: 13px 15px;

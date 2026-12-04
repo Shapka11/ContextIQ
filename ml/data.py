@@ -1,4 +1,3 @@
-"""Dataset adapters. Original labels and provenance are never overwritten."""
 import csv
 import hashlib
 import io
@@ -97,7 +96,6 @@ def massive_rows(path):
         for line in archive.extractfile(member):
             row = json.loads(line)
             intent = row["intent"]
-            # Only explicitly supported intents are mapped. Unknown is NOT a negative category label.
             if intent not in {"play_music", "play_audiobook", "play_podcasts", "play_radio"}:
                 continue
             category = "book" if intent == "play_audiobook" else "music"
@@ -108,7 +106,6 @@ def massive_rows(path):
 
 
 def context_rows(count=2000):
-    """Agent-authored template data; grouped by wording family, never a human benchmark."""
     prefixes = ["", "Сейчас мне грустно. ", "Я радуюсь. ", "Я злюсь. ", "Устал после работы. ",
                 "Сегодня обычный день. ", "Хочу сменить настроение. ", "Не знаю, чем заняться. "]
     verbs = ["Хочу", "Посоветуй", "Подбери", "Мне хочется", "Помоги выбрать", "Можешь предложить",
@@ -179,7 +176,6 @@ def context_rows(count=2000):
         if text in seen:
             continue
         seen.add(text)
-        # All variants of one request wording stay together. Fixed held-out wording families.
         split = ("test" if verb_index == 9 else "validation" if verb_index == 8 else "train") if group.startswith("template:") else group_split(group)
         yield dict(text=text, wanted=wanted,
                    excluded=[excluded] if excluded else [], themes=sorted(set(extra_themes + ([theme] if theme else []))),
@@ -195,7 +191,6 @@ def write_rows(path, rows):
 
 def prepare_text():
     rows = list(cedr_rows(download("cedr.zip"))) + list(massive_rows(download("massive.tar.gz"))) + list(context_rows())
-    # Preserve official test partitions; remove duplicates from training, never move test into training.
     test_text = {re.sub(r"\W", "", r["text"].casefold()) for r in rows if r["split"] == "test"}
     rows = [r for r in rows if r["split"] == "test" or re.sub(r"\W", "", r["text"].casefold()) not in test_text]
     write_rows(HOME / "processed/text.jsonl", rows)
@@ -208,7 +203,6 @@ def prepare_text():
 
 
 def prepare_audio(limit=40000):
-    """Reads official aggregated labels, raw TSV speaker IDs and selected WAVs from Crowd."""
     setup = download("paper_setups.tgz")
     labels = {}
     with tarfile.open(setup) as archive:
@@ -234,7 +228,6 @@ def prepare_audio(limit=40000):
         test_speakers = {str(r["source_id"]) for r in records if r.get("hash_id") in labels and labels[r["hash_id"]][1] == "test"}
         for record in records:
             identifier = str(record.get("hash_id") or record.get("id") or record.get("audio_id") or "")
-            # source_id is the original speaker; annotator_id identifies a rater, not a speaker.
             speaker = record.get("source_id")
             if identifier not in labels or not speaker or identifier not in names:
                 continue

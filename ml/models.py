@@ -27,7 +27,6 @@ class TextCNN(nn.Module):
 
 
 class TextEmotionCNN(TextCNN):
-    """Separate emotion training leaves the deployed intent heads untouched."""
     def forward(self, tokens):
         return super().forward(tokens)["emotion"]
 

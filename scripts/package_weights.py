@@ -1,4 +1,3 @@
-"""Build a verified, portable weight bundle without user data."""
 import hashlib
 import io
 import json

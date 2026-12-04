@@ -1,7 +1,3 @@
-"""Conservative parsing of explicit requests; protects hard exclusions from model errors.
-
-This is a transparent rule layer, not a learned component. Emotion remains predicted by CNNs.
-"""
 import re
 
 CATEGORY_TERMS = {
@@ -34,7 +30,6 @@ def explicit_categories(text):
 
 
 def denies_emotion(text, emotion):
-    """Abstain on an explicit denial; this does not assign another emotion."""
     forms = {"angry":r"злюсь|сержусь|сердит\w*|раздражен\w*|в ярости|испытываю злость",
              "sad":r"грустно|грущу|печально|печалюсь|расстроен\w*|огорчен\w*",
              "happy":r"радуюсь|радостно|счастлив\w*|испытываю радость"}

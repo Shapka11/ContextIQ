@@ -1,4 +1,3 @@
-"""Safe inference for the locally trained character TF-IDF + CNN ensemble."""
 import json
 import re
 from collections import Counter

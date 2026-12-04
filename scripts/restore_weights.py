@@ -1,4 +1,3 @@
-"""Restore an explicitly allowed weight bundle. Runs inside the AI Docker image."""
 import argparse
 import hashlib
 import json
@@ -87,7 +86,6 @@ def restore(archive_path=None, force=False):
                 if sha256(target) != checksums[name]:
                     raise ValueError("Повреждён файл: " + name)
         version = validate(temporary)
-        # Validate everything before changing installed weights; promote manifest last.
         for name in sorted(set(checksums) - {".local/ml/models/manifest.json"}) + [".local/ml/models/manifest.json"]:
             target = ROOT / name
             target.parent.mkdir(parents=True, exist_ok=True)

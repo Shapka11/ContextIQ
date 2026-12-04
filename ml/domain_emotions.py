@@ -1,7 +1,3 @@
-"""Agent-authored TRAIN examples for explicit feelings, negation and quotation.
-
-These are not independent human validation and never enter public evaluation.
-"""
 def contrastive_rows():
     examples = {
         0: ["Чёрт, как же я рад", "Блин, я так счастлив", "Охрененно, получилось", "Я в восторге, ура",

@@ -1,4 +1,3 @@
-"""Choose class decision offsets on validation, without keyword rules."""
 import copy
 import json
 import shutil

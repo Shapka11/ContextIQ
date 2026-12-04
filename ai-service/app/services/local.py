@@ -86,15 +86,12 @@ class LocalModels:
             wanted, excluded = explicit_wanted, explicit_excluded
             intent_source = "explicit_text"
         else:
-            # An emotion-only statement is not a content request; no negative cue means no hard exclusion.
             if not re.search(REQUEST, request.text.casefold()):
                 wanted = []
             if not re.search(r"\b(?:не|без)\b", request.text.casefold()):
                 excluded = []
         from app.services.emotion import THEMES
         stated_themes = [name for name, pattern in THEMES.items() if re.search(r"\b(?:" + pattern + r")\b", request.text.casefold().replace("ё", "е"))]
-        # A theme is a request constraint: do not turn an unsupported neural
-        # association (e.g. an insult -> jazz) into a claimed user interest.
         themes = stated_themes
         state = request.state or EMOJI_STATE.get(request.emoji)
         fusion = fuse(distributions,
@@ -118,15 +115,11 @@ class LocalModels:
 
     async def voice(self, samples, rate, features):
         normalized = resample(samples, rate)
-        # This is a signal-level gate, not speech detection. The old .003 cutoff
-        # rejected valid quiet speech before Whisper could hear it.
         parts = [x for x in windows(normalized) if float(np.sqrt(np.mean((x - x.mean()) ** 2))) > .0003]
         result = {"transcript": "", "probabilities": None, "features": features.model_dump(by_alias=True),
                   "modelVersion": self.manifest["version"], "asrVersion": self.asr_version, "status": "insufficient_data"}
         if not parts:
             return result
-        # Gain applies only to ASR. Emotion features and reported levels retain
-        # the original signal, matching the CNN training pipeline.
         speech = normalized - normalized.mean()
         rms = float(np.sqrt(np.mean(speech * speech)))
         peak = float(np.max(np.abs(speech)))

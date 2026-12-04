@@ -1,4 +1,3 @@
-"""Evaluate the installed bundle and actual HTTP voice pipeline, without browser tests."""
 import argparse
 import io
 import json

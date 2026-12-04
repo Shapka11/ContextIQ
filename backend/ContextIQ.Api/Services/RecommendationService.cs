@@ -33,7 +33,6 @@ public sealed class RecommendationService(AppDbContext db, PythonAiClient python
         var externalCategories = discovery.Items.Select(i => i.Category).Distinct().ToArray();
         var catalog = await db.CatalogItems.AsNoTracking().Where(x => !x.SourceId.StartsWith("itunes:") && !x.SourceId.StartsWith("openlibrary:"))
             .OrderBy(x => x.SourceId).Take(1000).ToListAsync(ct);
-        // Current-query provider results replace seeded candidates for their categories; unrelated cached searches do not leak into the pool.
         catalog = catalog.Where(i => !externalCategories.Contains(i.Category)).Concat(discovery.Items).ToList();
         var candidates = catalog.Where(i => !i.Tags.Any(t => profile.DislikedGenres.Contains(t.Trim().ToLowerInvariant()))).ToArray();
         var seenIds = await db.Recommendations.Where(x => x.UserId == userId && x.DisplayedAt != null)
