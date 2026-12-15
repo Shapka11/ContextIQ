@@ -1,22 +1,20 @@
-import io
-import wave
 import json
 import re
 from pathlib import Path
 from threading import Lock
 
-import httpx
 import numpy as np
 import torch
 
 from app.schemas import AnalyzeRequest, MoodAnalysis
 from ml.artifacts import load_bundle, tokens_for, digest
-from ml.features import logmel, logmel_gain, resample, windows, RATE
+from ml.features import logmel, logmel_gain, resample, windows
 from ml.models import EMOTIONS, CATEGORIES, RankMLP
 from ml.rank_features import features as ranking_features
 from ml.asr import select_model
 from ml.text_emotion import TextEmotionEnsemble
 from app.services.constraints import explicit_categories, denies_emotion, REQUEST
+from app.services.speech import transcribe
 from app.services.fusion import fuse, POLICY_VERSION
 
 STATE_EMOTION = {"happy": "happy", "sad": "sad", "angry": "angry", "confident": "happy",
@@ -120,22 +118,7 @@ class LocalModels:
                   "modelVersion": self.manifest["version"], "asrVersion": self.asr_version, "status": "insufficient_data"}
         if not parts:
             return result
-        speech = normalized - normalized.mean()
-        rms = float(np.sqrt(np.mean(speech * speech)))
-        peak = float(np.max(np.abs(speech)))
-        gain = min(10., max(1., .08 / max(rms, 1e-8)), .95 / max(peak, 1e-8))
-        raw = io.BytesIO()
-        with wave.open(raw, "wb") as stream:
-            stream.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
-            stream.writeframes((np.clip(speech * gain, -1, 1) * 32767).astype("<i2").tobytes())
-        async with httpx.AsyncClient(timeout=180) as client:
-            decoding = {"beam_size": "5", "best_of": "5", "temperature_inc": "0"} if self.asr_version == "whisper-small-q5_1" else {}
-            response = await client.post(self.settings.asr_base_url.rstrip("/") + "/inference",
-                                         files={"file": ("voice.wav", raw.getvalue(), "audio/wav")},
-                                         data={"language": "ru", "response_format": "json", "temperature": "0",
-                                               "no_context": "true", "suppress_nst": "true", **decoding})
-            response.raise_for_status()
-            transcript = response.json().get("text", "").strip()
+        transcript = await transcribe(normalized, self.settings.asr_base_url, self.asr_version)
         if not transcript:
             return result
         norm = self.manifest["audioNormalization"]

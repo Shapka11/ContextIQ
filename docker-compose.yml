@@ -39,7 +39,9 @@ services:
       context: .
       dockerfile: ai-service/Dockerfile
     environment:
-      EMOTION_MODE: local
+      EMOTION_MODE: ${CONTEXTIQ_EMOTION_MODE:-local}
+      REVIEW_AUDIO_DIR: ${CONTEXTIQ_REVIEW_AUDIO_DIR:-}
+      HF_HUB_OFFLINE: "1"
       MODELS_DIR: /models
       MODELS_VERSION: ${MODELS_VERSION:-unversioned}
       ASR_BASE_URL: http://asr:8080

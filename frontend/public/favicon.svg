@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#8871ff"/><path d="M12 27v-6m6 14V13m6 26V9m6 25V14m6 14v-8" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>ContextIQ</title>
+  <rect width="32" height="32" rx="8" fill="#6246df"/>
+  <path fill="#fff" d="M10 5h12a6 6 0 0 1 6 6v7a6 6 0 0 1-6 6h-8l-6 4v-4.35A6 6 0 0 1 4 18v-7a6 6 0 0 1 6-6Z"/>
+  <path d="M10 13v3m6-6v9m6-7v5" fill="none" stroke="#6246df" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

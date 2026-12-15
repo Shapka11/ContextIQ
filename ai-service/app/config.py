@@ -20,6 +20,7 @@ class Settings:
     asr_base_url: str = "http://asr:8080"
     asr_model: str = "auto"
     asr_models_dir: str = str(ROOT.parent / ".local/asr")
+    review_audio_dir: str = ""
     ranking_mode: str = "formula"
 
     def __post_init__(self):
@@ -58,5 +59,6 @@ def load_settings(*, emotion_mode: str | None = None) -> Settings:
         asr_base_url=os.getenv("ASR_BASE_URL", "http://asr:8080"),
         asr_model=os.getenv("ASR_MODEL", "auto"),
         asr_models_dir=os.getenv("ASR_MODELS_DIR", str(ROOT.parent / ".local/asr")),
+        review_audio_dir=os.getenv("REVIEW_AUDIO_DIR", ""),
         ranking_mode=os.getenv("RANKING_MODE", "formula"),
     )

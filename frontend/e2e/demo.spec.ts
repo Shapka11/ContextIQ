@@ -4,7 +4,7 @@ import path from 'node:path'
 test('real guest → Python recommendations → feedback → history reload → WAV and microphone pipeline', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/welcome')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   const sessionResponse = page.waitForResponse(r => r.url().endsWith('/api/sessions/guest') && r.request().method() === 'POST')
   await page.getByRole('button', { name: /Войти в свой ритм/ }).click()

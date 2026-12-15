@@ -1,0 +1,20 @@
+{"text":"Деньги за доставку сняли два раза.","kinds":["complaint"],"priority":"high"}
+{"text":"Здравствуйте. Потерян доступ к рабочему аккаунту.","kinds":["complaint"],"priority":"high"}
+{"text":"Платёж прошёл три раза, верните лишние деньги.","kinds":["complaint"],"priority":"high"}
+{"text":"После оформления заказа списали 490 рублей повторно.","kinds":["complaint"],"priority":"high"}
+{"text":"У всех сотрудников перестала открываться касса.","kinds":["complaint"],"priority":"high"}
+{"text":"Сервис недоступен. Когда восстановите работу?","kinds":["complaint","question"],"priority":"high"}
+{"text":"Уже час не могу оплатить покупку.","kinds":["complaint"],"priority":"high"}
+{"text":"Аккаунт взломали, от моего имени оформляют заказы!","kinds":["complaint"],"priority":"high"}
+{"text":"Пожалуйста, добавьте сортировку заказов по сумме.","kinds":["suggestion"],"priority":"normal"}
+{"text":"Как отключить уведомления об акциях?","kinds":["question"],"priority":"normal"}
+{"text":"Спасибо за быструю доставку, всё доехало целым.","kinds":["thanks"],"priority":"normal"}
+{"text":"Приложение зависает. Добавьте сохранение черновика.","kinds":["complaint","suggestion"],"priority":"normal"}
+{"text":"Привезли товар другого цвета, хочу обмен.","kinds":["complaint"],"priority":"normal"}
+{"text":"Спасибо! Можно ли заказать второй такой же комплект?","kinds":["thanks","question"],"priority":"normal"}
+{"text":"Не понравилось обслуживание на выдаче.","kinds":["complaint"],"priority":"normal"}
+{"text":"Хотелось бы видеть время доставки до оформления.","kinds":["suggestion"],"priority":"normal"}
+{"text":"Боюсь, что спишут два раза. Как проверить статус платежа?","kinds":["question"],"priority":"normal"}
+{"text":"Касса снова работает, спасибо за помощь.","kinds":["thanks"],"priority":"normal"}
+{"text":"Отправляю номер заказа по вашей просьбе.","kinds":["other"],"priority":"normal"}
+{"text":"Недоволен упаковкой, но сотрудники были вежливы.","kinds":["complaint"],"priority":"normal"}

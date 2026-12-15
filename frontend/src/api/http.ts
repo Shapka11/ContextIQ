@@ -22,7 +22,7 @@ const messages: Record<number, string> = {
 }
 export async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), path === '/api/audio/voice' ? 220_000 : 65_000)
+  const timer = setTimeout(() => controller.abort(), path.endsWith('/voice') ? 220_000 : 65_000)
   const abort = () => controller.abort()
   options.signal?.addEventListener('abort', abort, { once: true })
   if (options.signal?.aborted) controller.abort()

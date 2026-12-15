@@ -1,0 +1,12 @@
+{"text":"Деньги за заказ списали дважды, подскажите, когда придёт возврат?","kinds":["complaint","question"],"priority":"high"}
+{"text":"Мы потеряли доступ к кабинету компании, отгрузки встали.","kinds":["complaint"],"priority":"high"}
+{"text":"Пока касса не принимает оплату, очередь растёт.","kinds":["complaint"],"priority":"high"}
+{"text":"Помогите, взломали мою учетную запись.","kinds":["complaint"],"priority":"high"}
+{"text":"У всех покупателей вместо страницы оплаты пустой экран.","kinds":["complaint"],"priority":"high"}
+{"text":"К сожалению, сервис недоступен с начала смены.","kinds":["complaint"],"priority":"high"}
+{"text":"Большое спасибо оператору за консультацию!","kinds":["thanks"],"priority":"normal"}
+{"text":"Можно ли сделать доставку в соседний город?","kinds":["question"],"priority":"normal"}
+{"text":"Добавьте, пожалуйста, оплату частями.","kinds":["suggestion"],"priority":"normal"}
+{"text":"Очень плохая упаковка: коробку помяли в дороге.","kinds":["complaint"],"priority":"normal"}
+{"text":"Раньше касса не работала, теперь всё в порядке.","kinds":["other"],"priority":"normal"}
+{"text":"Предлагаю обновить инструкцию, спасибо!","kinds":["suggestion","thanks"],"priority":"normal"}

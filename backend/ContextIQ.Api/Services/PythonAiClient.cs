@@ -127,6 +127,38 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
         return result;
     }
 
+    public async Task<ReviewResult> AnalyzeReviewTextAsync(ReviewTextRequest input, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "internal/reviews/text")
+        {
+            Content = JsonContent.Create(input, options: Json)
+        };
+        return await ReadReviewAsync(request, ct);
+    }
+
+    public async Task<ReviewResult> AnalyzeReviewVoiceAsync(Stream wav, CancellationToken ct)
+    {
+        using var multipart = new MultipartFormDataContent();
+        var content = new StreamContent(wav);
+        content.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
+        multipart.Add(content, "file", "review.wav");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "internal/reviews/voice") { Content = multipart };
+        return await ReadReviewAsync(request, ct, audio: true);
+    }
+
+    private async Task<ReviewResult> ReadReviewAsync(HttpRequestMessage request, CancellationToken ct, bool audio = false)
+    {
+        var (result, _) = await SendAsync<ReviewResult>(request, ct, audio);
+        if (string.IsNullOrWhiteSpace(result.Text) || result.Text.Length > 8000 ||
+            result.Sentiment is not ("positive" or "negative" or "neutral" or "mixed" or "undetermined") ||
+            result.Priority is not ("normal" or "high") || result.Kinds is not { Length: > 0 } ||
+            result.Kinds.Any(k => k is not ("complaint" or "suggestion" or "thanks" or "question" or "other")) ||
+            (result.Priority == "high" && string.IsNullOrWhiteSpace(result.PriorityReason)) ||
+            (result.Emotion is not null && !PythonContract.Moods.Contains(result.Emotion)))
+            throw ApiException.Upstream();
+        return result;
+    }
+
     public async Task<PythonHealth> CheckHealthAsync(CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "health");
@@ -141,7 +173,7 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
     private async Task<(T Value, string Mode)> SendAsync<T>(HttpRequestMessage request, CancellationToken ct, bool audio = false)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(request.RequestUri?.ToString() == "internal/voice" ? 210 : options.Value.TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(request.RequestUri?.ToString() is "internal/voice" or "internal/reviews/voice" ? 210 : options.Value.TimeoutSeconds));
         try
         {
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);

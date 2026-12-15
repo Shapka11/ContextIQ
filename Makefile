@@ -31,7 +31,7 @@ down:
 	docker compose --profile local down
 
 portable:
-	$(VENV) scripts/package_weights.py
+	@if [ -f .local/ml/models/manifest.json ]; then $(VENV) scripts/package_weights.py; fi
 	$(PYTHON) scripts/package_portable.py
 
 test:

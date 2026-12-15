@@ -22,22 +22,22 @@ def allowed(path):
 
 def package():
     weights = sorted(ROOT.glob("contextiq-weights-*.tar.gz"))
-    if not weights:
-        raise SystemExit("Сначала создайте архив contextiq-weights-*.tar.gz")
-    target = ROOT / "contextiq-portable-2026-12-03.zip"
+    weight_archive = weights[-1] if weights else None
+    target = ROOT / "contextiq-portable-reviews.zip"
     paths = [ROOT / name for name in ("README.md", "Makefile", "docker-compose.yml", ".dockerignore", ".gitignore",
                                      ".env.example", "start.sh", "start.ps1", "start.cmd")]
     for folder in ("ai-service", "backend", "frontend", "ml", "asr", "scripts"):
         for directory, subdirectories, filenames in os.walk(ROOT / folder, followlinks=False):
             subdirectories[:] = [name for name in subdirectories if name not in SKIP and not name.startswith("bin\\")]
             paths.extend(Path(directory) / filename for filename in filenames if allowed(Path(directory) / filename))
-    paths.append(weights[-1])
+    if weight_archive:
+        paths.append(weight_archive)
     temporary = target.with_suffix(".zip.part")
     with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=4) as archive:
         for path in sorted(set(paths)):
             if allowed(path):
                 archive.write(path, arcname="ContextIQ/" + path.relative_to(ROOT).as_posix(),
-                              compress_type=zipfile.ZIP_STORED if path == weights[-1] else zipfile.ZIP_DEFLATED)
+                              compress_type=zipfile.ZIP_STORED if path == weight_archive else zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(temporary) as archive:
         assert archive.testzip() is None
         assert not any("/.local/" in name or "/node_modules/" in name or name.endswith("/.env") for name in archive.namelist())

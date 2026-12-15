@@ -26,7 +26,11 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 docker compose version >/dev/null
 if ! docker info >/dev/null 2>&1; then
-  if [[ "$(uname -s)" == Darwin ]]; then open -a Docker; fi
+  if [[ "$(docker context show)" == colima ]] && command -v colima >/dev/null; then
+    colima start
+  elif [[ "$(uname -s)" == Darwin ]]; then
+    open -a Docker
+  fi
   echo 'Ожидаю Docker Desktop…'
   for ((attempt=0; attempt<60; attempt++)); do
     if docker info >/dev/null 2>&1; then break; fi
@@ -62,9 +66,16 @@ docker compose --profile local build ai-service
 echo 'Проверяю и восстанавливаю веса…'
 docker compose --profile local run --rm --no-deps --user "$(id -u):$(id -g)" \
   --volume "$ROOT:/workspace" "${mounts[@]}" --workdir /workspace --entrypoint python \
-  ai-service scripts/restore_weights.py "${restore_args[@]}" "${force[@]}"
+  ai-service scripts/prepare_review_models.py "${restore_args[@]}" "${force[@]}"
 export MODELS_VERSION
 MODELS_VERSION="$(cat .local/ml/models/version.txt)"
+if [[ "$MODELS_VERSION" == reviews-neural-* ]]; then
+  export CONTEXTIQ_EMOTION_MODE=demo CONTEXTIQ_REVIEW_AUDIO_DIR=""
+elif [[ "$MODELS_VERSION" == reviews-public-* ]]; then
+  export CONTEXTIQ_EMOTION_MODE=demo CONTEXTIQ_REVIEW_AUDIO_DIR="/models/$MODELS_VERSION"
+else
+  export CONTEXTIQ_EMOTION_MODE=local CONTEXTIQ_REVIEW_AUDIO_DIR=""
+fi
 echo 'Запускаю ContextIQ…'
 docker compose --profile local up --build --wait --wait-timeout 240
 echo 'ContextIQ готов: http://localhost:5173'

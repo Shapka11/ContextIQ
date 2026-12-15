@@ -18,6 +18,7 @@ from ml.asr import DEFAULT_MODEL, MODELS
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / ".local/ml"
 SOURCES = {
+    "reviews.tsv": "https://raw.githubusercontent.com/sismetanin/rureviews/master/women-clothing-accessories.3-class.balanced.csv",
     "cedr.zip": "https://sagteam.ru/cedr/main.zip",
     "massive.tar.gz": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz",
     "paper_setups.tgz": "https://cdn.chatwm.opensmodel.sberdevices.ru/dusha/paper_setups.tgz",

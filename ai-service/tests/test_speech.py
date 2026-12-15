@@ -45,7 +45,7 @@ def test_voice_sends_correct_pcm_and_isolates_each_russian_transcription(monkeyp
             captured.update(url=url, files=files, data=data)
             return httpx.Response(200, json={"text": "Хочу посмотреть комедию."}, request=httpx.Request("POST", url))
 
-    monkeypatch.setattr("app.services.local.httpx.AsyncClient", Client)
+    monkeypatch.setattr("app.services.speech.httpx.AsyncClient", Client)
     local = object.__new__(LocalModels)
     local.settings = SimpleNamespace(asr_base_url="http://asr:8080/")
     local.asr_version = "whisper-" + model

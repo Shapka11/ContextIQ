@@ -125,3 +125,23 @@ class RankedItem(Contract):
     reasons: list[ExplanationReason] = Field(default_factory=list, max_length=4)
     baseline_score: Unit | None = None
     ranking_version: str = "formula-v2"
+
+
+class ReviewText(Contract):
+    text: Annotated[str, Field(min_length=1, max_length=8000, pattern=r"\S")]
+
+
+class ReviewEvidence(Contract):
+    category: Literal["praise", "problem", "reservation", "qualifiedPraise", "advantage", "disadvantage", "resolution"]
+    quote: str
+
+
+class ReviewResult(Contract):
+    evidence: list[ReviewEvidence]
+    text: str
+    sentiment: Literal["positive", "negative", "neutral", "mixed", "mostly_positive", "mostly_negative", "undetermined"]
+    kinds: list[Literal["complaint", "suggestion", "question", "thanks", "comparison", "other"]]
+    priority: Literal["normal", "high"]
+    priority_reason: str | None
+    emotion: Mood | None
+    model_version: str | None

@@ -9,8 +9,8 @@ from app.services.emotion import EmotionUnavailable
 
 
 @pytest.fixture
-def client():
-    with TestClient(create_app(Settings(emotion_mode="demo"))) as connection:
+def client(tmp_path):
+    with TestClient(create_app(Settings(emotion_mode="demo", models_dir=str(tmp_path)))) as connection:
         yield connection
 
 
@@ -78,3 +78,61 @@ def test_provider_error_is_502_and_safe(client, monkeypatch):
     response = client.post("/internal/analyze", json={"text":"test"})
     assert response.status_code == 502
     assert "Sensitive" not in response.text
+
+
+def test_review_text_and_invalid_inputs(client):
+    response = client.post("/internal/reviews/text", json={"text": " Дважды списали оплату "})
+    assert response.status_code == 200
+    assert response.json() == {
+        "evidence": [{"category": "problem", "quote": "Дважды списали оплату"}],
+        "text": "Дважды списали оплату", "sentiment": "negative", "kinds": ["complaint"],
+        "priority": "high", "priorityReason": "Повторное списание денег", "emotion": None,
+        "modelVersion": response.json()["modelVersion"],
+    }
+    assert response.json()["modelVersion"].startswith("review-tfidf-")
+    for invalid in (" ", "x" * 8001):
+        assert client.post("/internal/reviews/text", json={"text": invalid}).status_code == 422
+
+
+def test_voice_review_passes_transcript_and_acoustic_probabilities_to_model(client, make_wav, monkeypatch):
+    class StubModels:
+        async def voice(self, samples, rate, features):
+            return {"status": "ok", "transcript": "Добавьте поиск", "probabilities": [0.1, 0.1, 0.7, 0.1]}
+
+        def analyze(self, request):
+            assert request.text == "Добавьте поиск"
+            assert request.voice_probabilities == [0.1, 0.1, 0.7, 0.1]
+            return MoodAnalysis(mood="angry", energy=.8, valence=-.6, themes=[], confidence=.7)
+
+    monkeypatch.setattr(client.app.state.analyzer, "local", StubModels())
+    response = client.post("/internal/reviews/voice", files={
+        "file": ("sample.wav", make_wav(np.ones(1600, dtype=np.int16)), "audio/wav")})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["text"] == "Добавьте поиск" and result["emotion"] == "angry"
+    assert result["priority"] == "normal" and result["kinds"] == ["suggestion"]
+
+
+def test_neural_review_routes(tmp_path, make_wav, monkeypatch):
+    import torch
+    from app.services import neural_reviews
+    from ml.review_network import TextEncoder, VoiceEncoder, GatedFusion
+
+    async def transcript(samples, base_url, version):
+        return "Добавьте поиск"
+
+    monkeypatch.setattr(neural_reviews, "transcribe", transcript)
+    torch.save(dict(version="reviews-neural-test", vocab={}, text=TextEncoder(2).state_dict(),
+                    audio=VoiceEncoder().state_dict(), fusion=GatedFusion().state_dict()),
+               tmp_path / "review-neural.pt")
+    (tmp_path / "ggml-base.bin").touch()
+    settings = Settings(emotion_mode="demo", models_dir=str(tmp_path), asr_models_dir=str(tmp_path))
+    with TestClient(create_app(settings)) as connection:
+        response = connection.post("/internal/reviews/text", json={"text": "Дважды списали оплату"})
+        assert response.json()["priority"] == "high"
+        assert response.json()["modelVersion"] == "reviews-neural-test"
+        wav = make_wav((1000 * np.sin(.1 * np.arange(16000))).astype(np.int16))
+        voice = connection.post("/internal/reviews/voice", files={"file": ("sample.wav", wav, "audio/wav")})
+        assert voice.json()["kinds"] == ["suggestion"]
+        assert voice.json()["modelVersion"] == "reviews-neural-test"
+        assert voice.json()["emotion"] in ("happy", "angry", "neutral", "sad")

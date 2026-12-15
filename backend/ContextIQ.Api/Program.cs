@@ -107,7 +107,7 @@ builder.Services.AddSwaggerGen(o =>
     {
         Title = "ContextIQ API",
         Version = "v1",
-        Description = "Guest Bearer sessions, mood history and Python recommendations. Create a session, then use Authorize."
+        Description = "Text and voice review analysis with guest Bearer sessions. Create a session, then use Authorize."
     });
     o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
@@ -182,6 +182,7 @@ var personal = app.MapGroup("/api").RequireAuthorization().ProducesProblem(401).
 personal.MapProfileEndpoints();
 personal.MapCheckInEndpoints();
 personal.MapAudioEndpoints();
+personal.MapReviewEndpoints();
 personal.MapFeedbackEndpoints();
 personal.MapAnalysisFeedbackEndpoints();
 

@@ -47,8 +47,18 @@ if ($Archive) {
 if ($Restore) { $RestoreArgs += "--force" }
 Write-Host "Подготавливаю сервис моделей (первый запуск требует интернета)…"
 Invoke-Docker compose --profile local build ai-service
-Invoke-Docker compose --profile local run --rm --no-deps --volume "${PSScriptRoot}:/workspace" @Mounts --workdir /workspace --entrypoint python ai-service scripts/restore_weights.py @RestoreArgs
+Invoke-Docker compose --profile local run --rm --no-deps --volume "${PSScriptRoot}:/workspace" @Mounts --workdir /workspace --entrypoint python ai-service scripts/prepare_review_models.py @RestoreArgs
 $env:MODELS_VERSION = (Get-Content ".local/ml/models/version.txt" -Raw).Trim()
+if ($env:MODELS_VERSION.StartsWith("reviews-neural-")) {
+    $env:CONTEXTIQ_EMOTION_MODE = "demo"
+    $env:CONTEXTIQ_REVIEW_AUDIO_DIR = ""
+} elseif ($env:MODELS_VERSION.StartsWith("reviews-public-")) {
+    $env:CONTEXTIQ_EMOTION_MODE = "demo"
+    $env:CONTEXTIQ_REVIEW_AUDIO_DIR = "/models/$env:MODELS_VERSION"
+} else {
+    $env:CONTEXTIQ_EMOTION_MODE = "local"
+    $env:CONTEXTIQ_REVIEW_AUDIO_DIR = ""
+}
 Invoke-Docker compose --profile local up --build --wait --wait-timeout 240
 Write-Host "ContextIQ готов: http://localhost:5173"
 if ($env:CONTEXTIQ_NO_BROWSER -ne "1") { Start-Process "http://localhost:5173" }

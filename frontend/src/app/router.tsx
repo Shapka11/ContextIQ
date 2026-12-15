@@ -3,6 +3,7 @@ import { lazy } from 'react'
 const AppLayout = lazy(() =>
   import('../components/layout/AppLayout').then((module) => ({ default: module.AppLayout })),
 )
+const ReviewsPage = lazy(() => import('../pages/ReviewsPage'))
 const WelcomePage = lazy(() => import('../pages/WelcomePage'))
 const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
@@ -15,7 +16,7 @@ import { EmptyState } from '../components/ui/states'
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <WelcomePage />,
+    element: <ReviewsPage />,
     errorElement: (
       <EmptyState
         title="Не удалось открыть страницу"
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
       </EmptyState>
     ),
   },
+  { path: '/welcome', element: <WelcomePage /> },
   { path: '/onboarding', element: <OnboardingPage /> },
   {
     element: <AppLayout />,

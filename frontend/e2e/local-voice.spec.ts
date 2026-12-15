@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('local voice → editable transcript → explicit constraints and change goal', async ({ page }) => {
   test.skip(!process.env.E2E_VOICE_WAV, 'Set E2E_VOICE_WAV to a local held-out speech WAV')
-  await page.goto('/')
+  await page.goto('/welcome')
   await page.getByRole('button', { name: /Войти в свой ритм/ }).click()
   await page.getByRole('button', { name: 'Всё готово, начнём' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
