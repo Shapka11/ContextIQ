@@ -8,6 +8,9 @@ namespace ContextIQ.Api.Data;
 
 public class AppDbContext(DbContextOptions options) : DbContext(options)
 {
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<ProductFolder> Products => Set<ProductFolder>();
+    public DbSet<SavedReview> SavedReviews => Set<SavedReview>();
     public DbSet<User> Users => Set<User>();
     public DbSet<GuestSession> GuestSessions => Set<GuestSession>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
@@ -20,6 +23,22 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Account>(b =>
+        {
+            b.HasKey(x => x.UserId);
+            b.HasIndex(x => x.Email).IsUnique();
+            b.HasOne<User>().WithOne().HasForeignKey<Account>(x => x.UserId);
+        });
+        model.Entity<ProductFolder>(b =>
+        {
+            b.HasIndex(x => new { x.UserId, x.Name }).IsUnique();
+            b.HasOne<Account>().WithMany().HasForeignKey(x => x.UserId);
+        });
+        model.Entity<SavedReview>(b =>
+        {
+            b.HasIndex(x => new { x.ProductId, x.CreatedAt });
+            b.HasOne<ProductFolder>().WithMany().HasForeignKey(x => x.ProductId);
+        });
         model.Entity<VoiceInput>(b =>
         {
             b.HasKey(x => x.Id);

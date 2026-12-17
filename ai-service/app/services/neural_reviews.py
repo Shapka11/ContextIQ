@@ -1,8 +1,8 @@
+from app.services.neural_analysis import analyze_network
 from pathlib import Path
 
 import numpy as np
 
-from app.services.reviews import classify_review
 from app.services.speech import transcribe
 from ml.asr import select_model
 from ml.features import resample, windows
@@ -15,9 +15,7 @@ class NeuralReviews:
         self.network = ReviewNetwork(Path(settings.models_dir) / "review-neural.pt")
 
     def analyze(self, text, parts=None):
-        sentiment, emotion = self.network.predict(text, parts)
-        return dict(text=text, emotion=emotion, model_version=self.network.version,
-                    **classify_review(text, sentiment, nuanced=self.network.nuance is not None))
+        return analyze_network(self.network, text, parts)
 
     async def voice(self, samples, rate, features):
         audio = resample(samples, rate)
@@ -31,4 +29,4 @@ class NeuralReviews:
         transcript = await transcribe(audio, self.settings.asr_base_url, "whisper-" + asr)
         if not transcript:
             return {"status": "insufficient_data"}
-        return {"status": "ok", "transcript": transcript, "parts": parts}
+        return {"status": "ok", "transcript": transcript, "parts": parts, "signal": features}

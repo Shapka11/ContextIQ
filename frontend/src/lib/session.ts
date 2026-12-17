@@ -1,5 +1,5 @@
 import type { GuestSession } from '../types/api'
-type StoredSession = GuestSession & { customOptions?: Record<string, string> }
+type StoredSession = GuestSession & { email?: string; customOptions?: Record<string, string> }
 
 const key = 'contextiq.session'
 export const sessionStore = {

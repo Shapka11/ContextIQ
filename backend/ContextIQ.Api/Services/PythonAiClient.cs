@@ -150,9 +150,9 @@ public sealed class PythonAiClient(HttpClient http, IOptions<PythonAiOptions> op
     {
         var (result, _) = await SendAsync<ReviewResult>(request, ct, audio);
         if (string.IsNullOrWhiteSpace(result.Text) || result.Text.Length > 8000 ||
-            result.Sentiment is not ("positive" or "negative" or "neutral" or "mixed" or "undetermined") ||
+            result.Sentiment is not ("positive" or "negative" or "neutral" or "mixed" or "very_positive" or "very_negative" or "mostly_positive" or "mostly_negative" or "undetermined") ||
             result.Priority is not ("normal" or "high") || result.Kinds is not { Length: > 0 } ||
-            result.Kinds.Any(k => k is not ("complaint" or "suggestion" or "thanks" or "question" or "other")) ||
+            result.Kinds.Any(k => k is not ("complaint" or "suggestion" or "thanks" or "question" or "comparison" or "other")) ||
             (result.Priority == "high" && string.IsNullOrWhiteSpace(result.PriorityReason)) ||
             (result.Emotion is not null && !PythonContract.Moods.Contains(result.Emotion)))
             throw ApiException.Upstream();

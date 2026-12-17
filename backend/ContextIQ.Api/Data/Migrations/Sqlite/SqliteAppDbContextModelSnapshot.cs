@@ -17,6 +17,27 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.3");
 
+            modelBuilder.Entity("ContextIQ.Api.Models.Account", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Accounts");
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
                 {
                     b.Property<Guid>("Id")
@@ -251,6 +272,27 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                         });
                 });
 
+            modelBuilder.Entity("ContextIQ.Api.Models.ProductFolder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Products");
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.Recommendation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -323,6 +365,33 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                         });
                 });
 
+            modelBuilder.Entity("ContextIQ.Api.Models.SavedReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId", "CreatedAt");
+
+                    b.ToTable("SavedReviews");
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -392,6 +461,15 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                     b.ToTable("VoiceInputs");
                 });
 
+            modelBuilder.Entity("ContextIQ.Api.Models.Account", b =>
+                {
+                    b.HasOne("ContextIQ.Api.Models.User", null)
+                        .WithOne()
+                        .HasForeignKey("ContextIQ.Api.Models.Account", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.AnalysisFeedback", b =>
                 {
                     b.HasOne("ContextIQ.Api.Models.User", null)
@@ -442,6 +520,15 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ContextIQ.Api.Models.ProductFolder", b =>
+                {
+                    b.HasOne("ContextIQ.Api.Models.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ContextIQ.Api.Models.Recommendation", b =>
                 {
                     b.HasOne("ContextIQ.Api.Models.CatalogItem", "CatalogItem")
@@ -464,6 +551,15 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                         .IsRequired();
 
                     b.Navigation("CatalogItem");
+                });
+
+            modelBuilder.Entity("ContextIQ.Api.Models.SavedReview", b =>
+                {
+                    b.HasOne("ContextIQ.Api.Models.ProductFolder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ContextIQ.Api.Models.UserProfile", b =>

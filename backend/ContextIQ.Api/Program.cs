@@ -183,6 +183,7 @@ personal.MapProfileEndpoints();
 personal.MapCheckInEndpoints();
 personal.MapAudioEndpoints();
 personal.MapReviewEndpoints();
+app.MapWorkspace(personal);
 personal.MapFeedbackEndpoints();
 personal.MapAnalysisFeedbackEndpoints();
 

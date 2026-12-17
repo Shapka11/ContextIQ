@@ -69,7 +69,7 @@ docker compose --profile local run --rm --no-deps --user "$(id -u):$(id -g)" \
   ai-service scripts/prepare_review_models.py "${restore_args[@]}" "${force[@]}"
 export MODELS_VERSION
 MODELS_VERSION="$(cat .local/ml/models/version.txt)"
-if [[ "$MODELS_VERSION" == reviews-neural-* ]]; then
+if [[ "$MODELS_VERSION" == reviews-neural-* || "$MODELS_VERSION" == reviews-six-* || "$MODELS_VERSION" == reviews-spectrum-* ]]; then
   export CONTEXTIQ_EMOTION_MODE=demo CONTEXTIQ_REVIEW_AUDIO_DIR=""
 elif [[ "$MODELS_VERSION" == reviews-public-* ]]; then
   export CONTEXTIQ_EMOTION_MODE=demo CONTEXTIQ_REVIEW_AUDIO_DIR="/models/$MODELS_VERSION"

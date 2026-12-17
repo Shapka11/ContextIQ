@@ -3,7 +3,7 @@ import { lazy } from 'react'
 const AppLayout = lazy(() =>
   import('../components/layout/AppLayout').then((module) => ({ default: module.AppLayout })),
 )
-const ReviewsPage = lazy(() => import('../pages/ReviewsPage'))
+const ReviewsPage = lazy(() => import('../pages/Workspace').then(m => ({ default: m.Workspace })))
 const WelcomePage = lazy(() => import('../pages/WelcomePage'))
 const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
@@ -26,6 +26,7 @@ export const router = createBrowserRouter([
       </EmptyState>
     ),
   },
+  { path: '/cabinet', element: <ReviewsPage /> },
   { path: '/welcome', element: <WelcomePage /> },
   { path: '/onboarding', element: <OnboardingPage /> },
   {

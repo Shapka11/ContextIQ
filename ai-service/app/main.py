@@ -108,13 +108,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             result["model_version"] += "+" + voice_version
         return ReviewResult(emotion=emotion, **result)
 
-    @application.post("/internal/reviews/text", response_model=ReviewResult)
+    @application.post("/internal/reviews/text", response_model=ReviewResult, response_model_exclude_unset=True)
     def review_text(request: ReviewText):
         if neural:
             return ReviewResult(**neural.analyze(request.text.strip()))
         return review_result(request.text.strip())
 
-    @application.post("/internal/reviews/voice", response_model=ReviewResult)
+    @application.post("/internal/reviews/voice", response_model=ReviewResult, response_model_exclude_unset=True)
     async def review_voice(file: Annotated[UploadFile, File()]):
         voice = await recognize_voice(file, neural or public_voice or analyzer.local)
         if voice["status"] != "ok":
@@ -123,7 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail="Transcript exceeds 8000 characters")
         if neural:
             result = await run_in_threadpool(neural.analyze, voice["transcript"], voice["parts"])
-            return ReviewResult(**result)
+            return ReviewResult(**result, signal=voice.get("signal"))
         return await run_in_threadpool(review_result, voice["transcript"], voice["probabilities"], voice.get("emotion"), voice.get("modelVersion"))
 
     return application

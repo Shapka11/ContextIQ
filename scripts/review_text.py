@@ -19,10 +19,9 @@ if __name__ == "__main__":
     if bundle.is_file():
         sys.path.insert(0, str(root))
         from ml.review_network import ReviewNetwork
-        from app.services.reviews import classify_review
+        from app.services.neural_analysis import analyze_network
         network = ReviewNetwork(bundle)
-        sentiment, emotion = network.predict(text)
-        result = dict(text=text, model_version=network.version, emotion=emotion, **classify_review(text, sentiment, nuanced=network.nuance is not None))
+        result = analyze_network(network, text)
     else:
         result = analyze_review_text(text)
     print(json.dumps(result, ensure_ascii=False, indent=2))

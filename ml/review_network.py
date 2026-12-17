@@ -138,10 +138,78 @@ class ReviewNetwork:
             self.nuance.sentiment = nn.Linear(128, len(self.labels))
             self.nuance.load_state_dict(extra["weights"])
             self.nuance.eval()
+        self.fragments = None
+        if "fragments" in state:
+            from ml.review_fragments import FragmentHead
+            self.fragments = FragmentHead()
+            self.fragments.load_state_dict(state["fragments"])
+            self.fragments.eval()
+        self.spectrum = None
+        if "spectrum" in state:
+            extra = state["spectrum"]
+            self.spectrum_vocab = extra["vocab"]
+            self.tones = extra["labels"]
+            self.feelings = extra["emotions"]
+            self.topics = extra["topics"]
+            self.spectrum = TextEncoder(len(self.spectrum_vocab) + 2)
+            self.spectrum.sentiment = nn.Linear(128, len(self.tones))
+            self.spectrum.emotion = nn.Linear(128, len(self.feelings))
+            self.spectrum.topic = nn.Linear(128, len(self.topics))
+            self.spectrum.load_state_dict(extra["weights"])
+            self.spectrum.eval()
+        self.adapter = None
+        if "adapter" in state:
+            from ml.review_fragments import EmotionAdapter
+            self.adapter = EmotionAdapter()
+            self.adapter.load_state_dict(state["adapter"])
+            self.adapter.eval()
+        self.irony = None
+        if "irony" in state:
+            from ml.review_fragments import FragmentClassifier
+            self.irony = FragmentClassifier()
+            self.irony.load_state_dict(state["irony"])
+            self.irony.eval()
         self.lock = Lock()
 
     @torch.inference_mode()
-    def predict(self, transcript, parts=None):
+    def possible_irony(self, text):
+        if self.irony is None or self.spectrum is None:
+            return False
+        from ml.review_fragments import fragments, praise_tail
+        tail = praise_tail(text)
+        if not tail or re.search(r"\b(?:вернули|исправили|решили|заменили|смогла?|больше не|не пришлось)\b", tail, re.I):
+            return False
+        with self.lock:
+            z = self.spectrum(encode(tail,self.spectrum_vocab)[None])
+            return self.irony([fragments(tail)],z).sigmoid().item() >= .80
+
+    @torch.inference_mode()
+    def predict_spectrum(self, texts, *, use_adapter=True):
+        if self.spectrum is None or not texts:
+            return []
+        with self.lock:
+            tokens = [encode(t, self.spectrum_vocab) for t in texts]
+            result = []
+            for start in range(0, len(tokens), 16):
+                z = self.spectrum(pad_sequence(tokens[start:start+16], batch_first=True))
+                tone = self.spectrum.sentiment(z).softmax(-1).tolist()
+                emotion = self.spectrum.emotion(z).sigmoid()
+                topic = self.spectrum.topic(z).sigmoid()
+                if self.fragments is not None:
+                    from ml.review_fragments import fragments
+                    pieces = [fragments(v) for v in texts[start:start+16]]
+                    lexical = self.fragments(pieces).sigmoid()
+                    emotion = .35*emotion + .65*lexical[:,:12]
+                    topic = .25*topic + .75*lexical[:,12:]
+                    if use_adapter and self.adapter is not None:
+                        emotion = self.adapter.apply_scores(pieces,z,emotion)
+                emotion, topic = emotion.tolist(), topic.tolist()
+                for s,e,t in zip(tone, emotion, topic):
+                    result.append((dict(zip(self.tones,s)), dict(zip(self.feelings,e)), dict(zip(self.topics,t))))
+            return result
+
+    @torch.inference_mode()
+    def predict_scores(self, transcript, parts=None):
         with self.lock:
             text = self.text(encode(transcript, self.vocab)[None])
             if self.nuance is None:
@@ -155,4 +223,8 @@ class ReviewNetwork:
                 scores = self.fusion(text.expand(len(parts), -1), voice).softmax(-1).mean(0)
             else:
                 scores = self.text.emotion(text)[0].softmax(-1)
-            return sentiment, EMOTIONS[scores.argmax().item()]
+            return sentiment, dict(zip(EMOTIONS, scores.tolist()))
+
+    def predict(self, transcript, parts=None):
+        sentiment, scores = self.predict_scores(transcript, parts)
+        return sentiment, max(scores, key=scores.get)

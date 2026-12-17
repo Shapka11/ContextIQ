@@ -49,7 +49,7 @@ Write-Host "Подготавливаю сервис моделей (первый
 Invoke-Docker compose --profile local build ai-service
 Invoke-Docker compose --profile local run --rm --no-deps --volume "${PSScriptRoot}:/workspace" @Mounts --workdir /workspace --entrypoint python ai-service scripts/prepare_review_models.py @RestoreArgs
 $env:MODELS_VERSION = (Get-Content ".local/ml/models/version.txt" -Raw).Trim()
-if ($env:MODELS_VERSION.StartsWith("reviews-neural-")) {
+if ($env:MODELS_VERSION.StartsWith("reviews-neural-") -or $env:MODELS_VERSION.StartsWith("reviews-six-") -or $env:MODELS_VERSION.StartsWith("reviews-spectrum-")) {
     $env:CONTEXTIQ_EMOTION_MODE = "demo"
     $env:CONTEXTIQ_REVIEW_AUDIO_DIR = ""
 } elseif ($env:MODELS_VERSION.StartsWith("reviews-public-")) {

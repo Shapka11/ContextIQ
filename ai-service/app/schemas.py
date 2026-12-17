@@ -132,14 +132,26 @@ class ReviewText(Contract):
 
 
 class ReviewEvidence(Contract):
-    category: Literal["praise", "problem", "reservation", "qualifiedPraise", "advantage", "disadvantage", "resolution"]
+    category: Literal["possibleIrony", "praise", "problem", "reservation", "qualifiedPraise", "advantage", "disadvantage", "resolution"]
+    quote: str
+
+
+class Aspect(Contract):
+    name: str
+    sentiment: str
     quote: str
 
 
 class ReviewResult(Contract):
+    spectrum: dict[str, Unit] | None = None
+    text_emotions: list[str] | None = None
+    aspects: list[Aspect] | None = None
+    cues: list[str] | None = None
+    emotion_scores: dict[str, Unit] | None = None
+    signal: AudioFeatures | None = None
     evidence: list[ReviewEvidence]
     text: str
-    sentiment: Literal["positive", "negative", "neutral", "mixed", "mostly_positive", "mostly_negative", "undetermined"]
+    sentiment: Literal["positive", "negative", "neutral", "mixed", "very_positive", "very_negative", "mostly_positive", "mostly_negative", "undetermined"]
     kinds: list[Literal["complaint", "suggestion", "question", "thanks", "comparison", "other"]]
     priority: Literal["normal", "high"]
     priority_reason: str | None

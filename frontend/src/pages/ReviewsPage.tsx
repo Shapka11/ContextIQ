@@ -1,67 +1,23 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Brand } from '../components/layout/Brand'
+
 import { Button } from '../components/ui/button'
-import { http, ApiError } from '../api/http'
-import { sessionApi } from '../api'
-import { sessionStore } from '../lib/session'
+import { ApiError } from '../api/http'
+
+
 import { useAudioRecorder } from '../hooks/useAudioRecorder'
 import './reviews.css'
 
-const tones = { mostly_positive: 'Скорее положительная', mostly_negative: 'Скорее отрицательная', positive: 'Положительная', negative: 'Отрицательная', neutral: 'Нейтральная', mixed: 'Смешанная', undetermined: 'Не определена' }
-const kinds = { comparison: 'Сравнение', complaint: 'Жалоба', suggestion: 'Предложение', thanks: 'Благодарность', question: 'Вопрос', other: 'Другое' }
-const emotions = { happy: 'Радость', angry: 'Гнев', sad: 'Грусть', neutral: 'Спокойствие', excited: 'Воодушевление', stressed: 'Напряжение' }
+import { analyze, emotionLabel, describeTone, categories, emotions, kinds, tones } from './reviewData'
+import { Bars } from './ReviewStats'
 
-const categories = {
-  praise: 'Что понравилось',
-  problem: 'Проблема',
-  reservation: 'Оговорка',
-  qualifiedPraise: 'Сдержанная похвала',
-  advantage: 'Сравнение в вашу пользу',
-  disadvantage: 'Сравнение не в вашу пользу',
-  resolution: 'Что удалось исправить',
-}
 
-function describeTone(review: Review) {
-  const has = (category: keyof typeof categories) => review.evidence?.some(item => item.category === category)
-  if (review.sentiment === 'mixed') {
-    if (has('disadvantage')) return 'Смешанная · есть более привлекательная альтернатива'
-    if (has('resolution')) return 'Смешанная · отмечено решение проблемы'
-    if (!has('praise') && !has('problem')) return tones.mixed
-    return 'Смешанная · есть и плюсы, и минусы'
-  }
-  if (review.sentiment === 'negative' && has('reservation') && !has('problem')) return 'Скорее отрицательная'
-  if (review.sentiment === 'positive' && has('qualifiedPraise') && !has('praise')) return 'Скорее положительная'
-  return tones[review.sentiment]
-}
-
-type Review = {
-  evidence?: { category: keyof typeof categories, quote: string }[]
-  text: string
-  sentiment: keyof typeof tones
-  kinds: (keyof typeof kinds)[]
-  priority: 'high' | 'normal'
-  priorityReason: string | null
-  emotion: keyof typeof emotions | null
-  modelVersion: string | null
-}
-
-async function analyze(input: string | Blob) {
-  if (!sessionStore.get()) sessionStore.set(await sessionApi.create())
-  if (typeof input === 'string') {
-    return http<Review>('/api/reviews/text', { method: 'POST', body: JSON.stringify({ text: input }) })
-  }
-  const body = new FormData()
-  body.append('file', input, 'review.wav')
-  return http<Review>('/api/reviews/voice', { method: 'POST', body })
-}
-
-export default function ReviewsPage() {
+export function Editor({ productId, saved }: { productId?: string, saved?: () => void }) {
   const [mode, setMode] = useState<'text' | 'voice'>('text')
   const [text, setText] = useState('')
   const [audio, setAudio] = useState<Blob | null>(null)
   const [filename, setFilename] = useState('')
-  const analysis = useMutation({ mutationFn: analyze })
+  const analysis = useMutation({ mutationFn: (input: string | Blob) => analyze(input, productId), onSuccess: saved })
   const recorder = useAudioRecorder(blob => {
     setAudio(blob)
     setFilename('Запись с микрофона')
@@ -69,11 +25,7 @@ export default function ReviewsPage() {
   const busy = analysis.isPending || recorder.recording || recorder.starting
   const result = analysis.data
 
-  return <main className="reviews">
-    <header><Brand /></header>
-    <h1>Анализ отзыва</h1>
-    <p className="reviews-intro">Определите тональность обращения и приоритет ответа.</p>
-    <div className="reviews-grid">
+  return <div className="reviews-grid">
       <section className="panel review-card">
         <h2>Отзыв</h2>
         <div className="review-switch" role="group" aria-label="Формат отзыва">
@@ -118,15 +70,28 @@ export default function ReviewsPage() {
       <section className="panel review-card" aria-live="polite">
         <h2>Результат</h2>
         {result ? <>
+          {productId && <p className="saved">Сохранено в папке товара</p>}
           <dl>
             <dt>Тональность</dt><dd>{describeTone(result)}</dd>
             {!!result.evidence?.length && <><dt>Что повлияло на оценку</dt>
               <dd className="review-evidence">{result.evidence.map(({ category, quote }, index) =>
                 <div key={index} data-category={category}><strong>{categories[category]}</strong>«{quote}»</div>
               )}</dd></>}
-            {mode === 'text' && result.sentiment === 'mixed' && <><dt>Эмоциональная окраска текста</dt><dd>Смешанные чувства</dd></>}
-            {(mode === 'voice' || (result.emotion && !['mixed', 'mostly_positive', 'mostly_negative'].includes(result.sentiment) && !result.evidence?.some(item => ['reservation', 'qualifiedPraise'].includes(item.category)))) && <><dt>Эмоциональная окраска {mode === 'voice' ? 'записи' : 'текста'}</dt>
-              <dd>{result.emotion ? emotions[result.emotion] : 'Не определена уверенно'}</dd></>}
+            {!!result.aspects?.length && <><dt>Характеристики товара</dt>
+              <dd>{result.aspects.map((a,i) => <div className="aspect" key={i}>{a.name}<span>{tones[a.sentiment]}</span></div>)}</dd></>}
+            {!!result.cues?.length && <><dt>Эмоции по словам отзыва</dt><dd>{result.cues.join(' · ')}</dd></>}
+            {result.spectrum && <><dt>Эмоции в {mode==='voice'?'расшифровке':'тексте'}</dt>
+              <dd>{result.textEmotions?.join(' · ') || 'Нет уверенной оценки'}
+                <details><summary>Все 12 эмоций</summary>
+                  <Bars entries={Object.entries(result.spectrum).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,Math.round(v*100)])} percent />
+                  <small>Независимые оценки модели. Порог выбора — 65%. Сумма может превышать 100%.</small>
+                </details>
+              </dd></>}
+            {(mode==='voice' || !result.spectrum) && <><dt>Эмоциональная окраска {mode === 'voice' ? 'записи' : 'текста'}</dt>
+            <dd>{emotionLabel(result,mode)}
+              {result.emotionScores && <details><summary>Оценки модели</summary><Bars entries={Object.entries(result.emotionScores).map(([k,v]) => [emotions[k as keyof typeof emotions],Math.round(v*100)])} percent />
+              <small>Оценки четырёх классов могут противоречить смыслу отзыва.</small></details>}</dd></>}
+            {result.signal && <><dt>Параметры записи</dt><dd>{result.signal.durationSeconds.toFixed(1)} с · RMS {result.signal.rms.toFixed(3)} · пик спектра {Math.round(result.signal.dominantFrequencyHz)} Гц</dd></>}
             <dt>Тип обращения</dt><dd>{result.kinds.map(kind => kinds[kind]).join(' · ')}</dd>
             <dt>Приоритет ответа</dt><dd>{result.priority === 'high' ? 'Высокий' : 'Обычный'}</dd>
           </dl>
@@ -135,5 +100,4 @@ export default function ReviewsPage() {
         </> : <p className="field-hint">{analysis.isPending ? 'Обрабатываем отзыв…' : 'Здесь появится разбор отправленного отзыва.'}</p>}
       </section>
     </div>
-  </main>
 }

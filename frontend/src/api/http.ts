@@ -22,7 +22,7 @@ const messages: Record<number, string> = {
 }
 export async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), path.endsWith('/voice') ? 220_000 : 65_000)
+  const timer = setTimeout(() => controller.abort(), path.split('?')[0].endsWith('/voice') ? 220_000 : 65_000)
   const abort = () => controller.abort()
   options.signal?.addEventListener('abort', abort, { once: true })
   if (options.signal?.aborted) controller.abort()
@@ -38,7 +38,7 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
     )
     if (!response.ok) {
       const problem = (await response.json().catch(() => ({}))) as ProblemDetails
-      if (response.status === 401) sessionStore.clear()
+      if (response.status === 401 && session?.token === sessionStore.get()?.token && !path.includes('/accounts/login')) sessionStore.clear()
       throw new ApiError(
         response.status,
         messages[response.status] ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.',
@@ -46,7 +46,7 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
       )
     }
     const expiresAt = response.headers.get('X-Session-Expires')
-    if (expiresAt && session) sessionStore.set({ ...session, expiresAt })
+    if (expiresAt && session && sessionStore.get()?.token === session.token) sessionStore.set({ ...session, expiresAt })
     if (response.status === 204) return undefined as T
     return (await response.json()) as T
   } catch (error) {
