@@ -16,6 +16,8 @@ if __name__ == "__main__":
         parser.error("Provide 1 to 8000 characters")
     root = Path(__file__).resolve().parents[1]
     bundle = root / ".local/ml/models/review-neural.pt"
+    if not bundle.is_file():
+        bundle = root / "models/review-neural.pt"
     if bundle.is_file():
         sys.path.insert(0, str(root))
         from ml.review_network import ReviewNetwork

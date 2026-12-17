@@ -52,9 +52,28 @@ def fetch(url, path, expected=None):
 def prepare(archive=None, force=False):
     models = ROOT / ".local/ml/models"
     neural = models / "review-neural.pt"
-    if archive or force or (not neural.exists() and (models / "manifest.json").exists()):
+    bundled = ROOT / "models/review-neural.pt"
+    if archive or force or (not bundled.exists() and not neural.exists() and (models / "manifest.json").exists()):
         from scripts.restore_weights import restore
         return restore(archive, force)
+    if bundled.is_file():
+        models.mkdir(parents=True, exist_ok=True)
+        with bundled.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if not valid(neural, digest):
+            from ml.review_network import ReviewNetwork
+            if ReviewNetwork(bundled).spectrum is None:
+                raise ValueError("В модели отсутствует спектр эмоций")
+            with tempfile.TemporaryDirectory(dir=models) as tmp:
+                staged = Path(tmp) / neural.name
+                shutil.copyfile(bundled, staged)
+                if neural.exists():
+                    with neural.open("rb") as stream:
+                        old = hashlib.file_digest(stream, "sha256").hexdigest()
+                    backup = models / f"review-neural-{old}.pt"
+                    if not backup.exists():
+                        shutil.copyfile(neural, backup)
+                staged.replace(neural)
     asr = ROOT / ".local/asr"
     choice = os.environ.get("ASR_MODEL", "auto")
     if choice == "auto":
