@@ -114,6 +114,12 @@ class GatedFusion(nn.Module):
         return self.classifier(gate * text + (1 - gate) * voice)
 
 
+# The specialist was trained on malfunction reports only. Keep the general
+# classifier for other domains and explicit reports of a resolved problem.
+FAILURE = re.compile(r"\b(?:зависает|зависло|виснет|вылетает|тормозит|глючит|не (?:работает|запускается|открывается|загружается)|выдает ошибку|(?:пользоваться|работать) (?:нельзя|невозможно)|невозможно (?:пользоваться|работать|войти))\b")
+RESOLVED = re.compile(r"\b(?:не|перестал[аои]?) (?:зависа|висн|вылета|тормоз|глюч)")
+
+
 class ReviewNetwork:
     def __init__(self, path):
         from threading import Lock
@@ -144,6 +150,13 @@ class ReviewNetwork:
             self.fragments = FragmentHead()
             self.fragments.load_state_dict(state["fragments"])
             self.fragments.eval()
+        self.failure_head = None
+        if self.fragments is not None and "failure_embeddings" in state:
+            from copy import deepcopy
+            self.failure_head = deepcopy(self.fragments)
+            indices, weights = state["failure_embeddings"]
+            with torch.no_grad():
+                self.failure_head.lookup.weight[indices] = weights
         self.spectrum = None
         if "spectrum" in state:
             extra = state["spectrum"]
@@ -199,6 +212,12 @@ class ReviewNetwork:
                     from ml.review_fragments import fragments
                     pieces = [fragments(v) for v in texts[start:start+16]]
                     lexical = self.fragments(pieces).sigmoid()
+                    if self.failure_head is not None:
+                        for i, raw in enumerate(texts[start:start+16]):
+                            normalized = " ".join(raw.casefold().replace("ё", "е").split())
+                            if FAILURE.search(normalized) and not RESOLVED.search(normalized):
+                                # Preserve the original topic scores.
+                                lexical[i,:12] = self.failure_head([pieces[i]]).sigmoid()[0,:12]
                     emotion = .35*emotion + .65*lexical[:,:12]
                     topic = .25*topic + .75*lexical[:,12:]
                     if use_adapter and self.adapter is not None:

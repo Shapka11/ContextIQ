@@ -7,6 +7,8 @@ export default defineConfig({
   retries: 0,
   reporter: 'list',
   use: {
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:5173',
     viewport: { width: 1440, height: 1100 },
     reducedMotion: 'reduce',

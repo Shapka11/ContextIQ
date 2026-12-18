@@ -33,7 +33,7 @@ if ($LASTEXITCODE -ne 0) {
 $ContainerOS = & docker info --format '{{.OSType}}'
 if ($ContainerOS.Trim() -ne "linux") { throw "Переключите Docker Desktop на Linux containers." }
 New-Item -ItemType Directory -Force -Path ".local/ml/models", ".local/asr" | Out-Null
-if (-not $Archive) {
+if (-not $Archive -and ($Restore -or -not (Test-Path -LiteralPath "models/review-neural.pt" -PathType Leaf))) {
     $Found = Get-ChildItem -Path "contextiq-weights-*.tar.gz" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
     if ($Found) { $Archive = $Found.FullName }
 }
@@ -60,5 +60,8 @@ if ($env:MODELS_VERSION.StartsWith("reviews-neural-") -or $env:MODELS_VERSION.St
     $env:CONTEXTIQ_REVIEW_AUDIO_DIR = ""
 }
 Invoke-Docker compose --profile local up --build --wait --wait-timeout 240
+if ($env:MODELS_VERSION.StartsWith("reviews-spectrum-")) {
+    Invoke-Docker compose --profile local exec -T ai-service python -m app.check_spectrum
+}
 Write-Host "ContextIQ готов: http://localhost:5173"
 if ($env:CONTEXTIQ_NO_BROWSER -ne "1") { Start-Process "http://localhost:5173" }

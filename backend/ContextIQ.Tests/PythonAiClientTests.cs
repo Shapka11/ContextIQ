@@ -58,6 +58,17 @@ public sealed class PythonAiClientTests
         Assert.Equal("deepseek", health.TextAnalysisMode);
     }
 
+    [Fact]
+    public async Task CheckHealth_AcceptsOptionalReviewModelField()
+    {
+        var client = Client(new Handler((_, _) => Task.FromResult(Response(
+            "{\"status\":\"ok\",\"textAnalysisMode\":\"local\",\"version\":\"1.0.0\",\"reviewModel\":\"reviews-spectrum-f3c77674d423\"}", false))));
+
+        var health = await client.CheckHealthAsync(CancellationToken.None);
+
+        Assert.Equal("reviews-spectrum-f3c77674d423", health.ReviewModel);
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("{}")]

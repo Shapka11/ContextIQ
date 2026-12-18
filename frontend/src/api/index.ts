@@ -29,3 +29,5 @@ export const recommendationApi = { catalog: (signal?: AbortSignal) => http<Catal
 export const feedbackApi = { save: (input: FeedbackRequest) => http<FeedbackResponse>('/api/feedback', { method: 'POST', body: JSON.stringify(input) }) }
 export const historyApi = { page: (page = 1, pageSize = 100, signal?: AbortSignal) => http<HistoryResponse>(`/api/history?page=${page}&pageSize=${pageSize}`, { signal }) }
 export const healthApi = { get: (signal?: AbortSignal) => http<Health>('/api/health', { signal }) }
+
+export { accountApi, projectApi } from './projects'

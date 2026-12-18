@@ -109,8 +109,16 @@ public static class WorkspaceEndpoints
     {
         if (productId is Guid id)
         {
-            db.SavedReviews.Add(new SavedReview { ProductId = id, Source = source,
-                Payload = JsonSerializer.Serialize(result, Json) });
+            var saved = new SavedReview { ProductId = id, Source = source,
+                Payload = JsonSerializer.Serialize(result, Json) };
+            db.SavedReviews.Add(saved);
+            db.FeedbackRecords.Add(new FeedbackRecord
+            {
+                Id = saved.Id, ProjectId = id, Text = result.Text, Source = "manual",
+                Format = source == "voice" ? "voice" : "text", OccurredAt = saved.CreatedAt, CreatedAt = saved.CreatedAt,
+                ProcessingStatus = "completed", AnalysisJson = JsonSerializer.Serialize(result, Json), CurrentSentiment = result.Sentiment,
+                CurrentKindsJson = JsonSerializer.Serialize(result.Kinds, Json), CurrentPriority = result.Priority
+            });
             await db.SaveChangesAsync(ct);
         }
         return result;

@@ -20,6 +20,11 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<VoiceInput> VoiceInputs => Set<VoiceInput>();
     public DbSet<AnalysisFeedback> AnalysisFeedbacks => Set<AnalysisFeedback>();
+    public DbSet<FeedbackRecord> FeedbackRecords => Set<FeedbackRecord>();
+    public DbSet<CollectionLink> CollectionLinks => Set<CollectionLink>();
+    public DbSet<ImportJobRecord> ImportJobs => Set<ImportJobRecord>();
+    public DbSet<FeedbackTopic> FeedbackTopics => Set<FeedbackTopic>();
+    public DbSet<FeedbackCorrectionRecord> FeedbackCorrections => Set<FeedbackCorrectionRecord>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -119,6 +124,58 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
             b.HasOne<Recommendation>().WithMany().HasForeignKey(x => new { x.RecommendationId, x.UserId })
                 .HasPrincipalKey(x => new { x.Id, x.UserId }).OnDelete(DeleteBehavior.Cascade);
             b.ToTable(t => t.HasCheckConstraint("CK_Feedback_Rating", "\"Rating\" IN (-1, 1)"));
+        });
+        model.Entity<FeedbackRecord>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Text).HasMaxLength(8000).IsRequired();
+            b.Property(x => x.Source).HasMaxLength(100).IsRequired();
+            b.Property(x => x.Format).HasMaxLength(10).IsRequired();
+            b.Property(x => x.ExternalId).HasMaxLength(200);
+            b.Property(x => x.ProcessingStatus).HasMaxLength(20).IsRequired();
+            b.Property(x => x.WorkflowStatus).HasMaxLength(20).IsRequired();
+            b.Property(x => x.CurrentSentiment).HasMaxLength(32);
+            b.Property(x => x.CurrentPriority).HasMaxLength(16);
+            b.HasIndex(x => new { x.ProjectId, x.OccurredAt });
+            b.HasIndex(x => new { x.ProjectId, x.CurrentSentiment, x.OccurredAt });
+            b.HasIndex(x => new { x.ProjectId, x.CurrentPriority, x.WorkflowStatus, x.OccurredAt });
+            b.HasIndex(x => new { x.ProjectId, x.Source, x.ExternalId }).IsUnique()
+                .HasFilter("\"ExternalId\" IS NOT NULL");
+            b.HasIndex(x => new { x.ProjectId, x.PublicSubmissionId }).IsUnique()
+                .HasFilter("\"PublicSubmissionId\" IS NOT NULL");
+            b.HasIndex(x => new { x.ProcessingStatus, x.CreatedAt });
+            b.HasOne<ProductFolder>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<CollectionLink>(b =>
+        {
+            b.HasKey(x => x.ProjectId);
+            b.Property(x => x.Token).HasMaxLength(32).IsRequired();
+            b.HasIndex(x => x.Token).IsUnique();
+            b.HasOne<ProductFolder>().WithOne().HasForeignKey<CollectionLink>(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<ImportJobRecord>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.HasIndex(x => new { x.ProjectId, x.CreatedAt });
+            b.HasIndex(x => new { x.Status, x.CreatedAt });
+            b.HasOne<ProductFolder>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<FeedbackTopic>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            b.HasIndex(x => new { x.ProjectId, x.Name });
+            b.HasIndex(x => x.FeedbackId);
+            b.HasOne<FeedbackRecord>().WithMany().HasForeignKey(x => x.FeedbackId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne<ProductFolder>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<FeedbackCorrectionRecord>(b =>
+        {
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Sentiment).HasMaxLength(32).IsRequired();
+            b.Property(x => x.Priority).HasMaxLength(16).IsRequired();
+            b.HasIndex(x => new { x.FeedbackId, x.CreatedAt });
+            b.HasOne<FeedbackRecord>().WithMany().HasForeignKey(x => x.FeedbackId).OnDelete(DeleteBehavior.Cascade);
         });
 
         var converter = new ValueConverter<string[], string>(

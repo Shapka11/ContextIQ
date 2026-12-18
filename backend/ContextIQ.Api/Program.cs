@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -19,6 +20,9 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
+// The built-in request and routing diagnostics can include the raw form URL.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
+builder.Logging.AddFilter("Microsoft.AspNetCore.Routing", LogLevel.Warning);
 
 builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
 builder.Services.Configure<KeyManagementOptions>(o =>
@@ -76,6 +80,9 @@ else
 builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddScoped<CatalogProviderService>();
+builder.Services.AddSingleton<FeedbackModelAnalytics>();
+
+builder.Services.AddHostedService<FeedbackProcessingService>();
 builder.Services.AddAuthentication(GuestAuthentication.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, GuestAuthentication>(GuestAuthentication.SchemeName, _ => { });
 builder.Services.AddAuthorization();
@@ -85,6 +92,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .AllowAnyMethod()
     .WithExposedHeaders("X-Session-Expires")));
 
+IPAddress.TryParse(builder.Configuration["PublicForms:TrustedProxy"], out var trustedFormProxy);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
@@ -97,6 +105,15 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("ai", ctx => RateLimitPartition.GetFixedWindowLimiter(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.AddPolicy("public-forms", ctx =>
+    {
+        var client = ctx.Connection.RemoteIpAddress?.MapToIPv6();
+        if (client is not null && client.Equals(trustedFormProxy?.MapToIPv6()) &&
+            IPAddress.TryParse(ctx.Request.Headers["X-Real-IP"].ToString(), out var forwarded))
+            client = forwarded.MapToIPv6();
+        return RateLimitPartition.GetFixedWindowLimiter(client?.ToString() ?? "local",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+    });
 });
 builder.Services.AddEndpointsApiExplorer();
 
@@ -122,6 +139,18 @@ builder.Services.AddSwaggerGen(o =>
 });
 
 var app = builder.Build();
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.StartsWithSegments(CollectionLinkEndpoints.PublicApiPrefix))
+    {
+        ctx.Response.OnStarting(() =>
+        {
+            ctx.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    }
+    await next(ctx);
+});
 app.UseExceptionHandler(errorApp => errorApp.Run(async ctx =>
 {
     var ex = ctx.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -184,6 +213,8 @@ personal.MapCheckInEndpoints();
 personal.MapAudioEndpoints();
 personal.MapReviewEndpoints();
 app.MapWorkspace(personal);
+app.MapFeedbackV1();
+app.MapPublicForms();
 personal.MapFeedbackEndpoints();
 personal.MapAnalysisFeedbackEndpoints();
 

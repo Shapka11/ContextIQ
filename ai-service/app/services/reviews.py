@@ -46,7 +46,19 @@ def comparison(direction, reverse):
 
 
 # Consume specific constructions before looking for isolated sentiment words.
+STABLE = re.compile(r"\b(?:(?:больше |уже )?не (?:зависает|вылетает|тормозит|глючит|виснет)|перестал[аои]? (?:зависать|вылетать|тормозить|глючить))\b")
+
+CLEAR_COMPLAINT = re.compile(
+    r"\b(?:не (?:очень )?рад[аы]?|(?:постоянно|регулярно|снова|опять) (?:вылетает|зависает)|"
+    r"(?:вылетает|зависает) (?:каждую|каждые|каждый|при каждом))\b"
+)
+
 PHRASES = (
+    ("problem", re.compile(r"\bне вернули\b")),
+    ("resolution", STABLE),
+    ("problem", CLEAR_COMPLAINT),
+    ("resolution", re.compile(r"\bвернули (?:мне )?деньги\b")),
+    ("problem", re.compile(r"\b(?:зависл[аои]?|заказ так и не пришел)\b")),
     ("reservation", re.compile(r"\b(?:не (?:все )?(?:так уж |так |очень |настолько )?(?:хорош\w*|отличн\w*|идеальн\w*|все понравил\w*|очень понравил\w*)|"
                                r"могл\w* бы быть лучше|есть (?:и )?(?:минусы|недостатки|нюансы)|не без недостатков)\b")),
     ("qualifiedPraise", re.compile(r"\b(?:не (?:все )?(?:так уж |так |очень |настолько )?(?:плох\w*|ужасн\w*)|неплох\w*|"
@@ -100,6 +112,13 @@ def classify_review(text, model_sentiment=None, *, nuanced=False):
             sentiment = "mixed" if negative else "positive"
         elif "resolution" in labels and negative:
             sentiment = "mixed"
+        elif ("resolution" in labels and labels <= {"resolution", "praise"}
+              and not QUESTION.search(normalized) and not SUGGESTION.search(normalized)
+              and not re.search(r"\b(?:если|чтобы|надеюсь|хочу)\b", normalized)):
+            sentiment = "positive"
+        elif (labels == {"problem"} and CLEAR_COMPLAINT.search(normalized)
+              and not QUESTION.search(normalized) and not (sentiment or "").endswith("negative")):
+            sentiment = "negative"
         elif labels == {"qualifiedPraise"}:
             sentiment = "mostly_positive"
         elif labels == {"reservation"}:

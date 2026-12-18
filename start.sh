@@ -24,7 +24,16 @@ if ! command -v docker >/dev/null 2>&1; then
   echo 'Установите Docker Desktop: https://www.docker.com/products/docker-desktop/' >&2
   exit 1
 fi
-docker compose version >/dev/null
+COMPOSE=(docker compose)
+if docker compose version >/dev/null 2>&1; then
+  :
+elif command -v docker-compose >/dev/null 2>&1; then
+  COMPOSE=(docker-compose)
+else
+  echo 'Установите Docker Compose v2.' >&2
+  exit 1
+fi
+"${COMPOSE[@]}" version >/dev/null
 if ! docker info >/dev/null 2>&1; then
   if [[ "$(docker context show)" == colima ]] && command -v colima >/dev/null; then
     colima start
@@ -46,7 +55,7 @@ fi
 force=()
 if [[ "${1:-}" == --restore ]]; then force=(--force); shift; fi
 archive="${1:-}"
-if [[ -z "$archive" ]]; then
+if [[ -z "$archive" && ( ! -f models/review-neural.pt || ${#force[@]} -gt 0 ) ]]; then
   for candidate in "$ROOT"/contextiq-weights-*.tar.gz; do
     if [[ -f "$candidate" ]]; then archive="$candidate"; fi
   done
@@ -62,9 +71,9 @@ fi
 
 mkdir -p .local/ml/models .local/asr
 echo 'Подготавливаю сервис моделей (первый запуск требует интернета)…'
-docker compose --profile local build ai-service
+"${COMPOSE[@]}" --profile local build ai-service
 echo 'Проверяю и восстанавливаю веса…'
-docker compose --profile local run --rm --no-deps --user "$(id -u):$(id -g)" \
+"${COMPOSE[@]}" --profile local run --rm --no-deps --user "$(id -u):$(id -g)" \
   --volume "$ROOT:/workspace" "${mounts[@]}" --workdir /workspace --entrypoint python \
   ai-service scripts/prepare_review_models.py "${restore_args[@]}" "${force[@]}"
 export MODELS_VERSION
@@ -77,7 +86,10 @@ else
   export CONTEXTIQ_EMOTION_MODE=local CONTEXTIQ_REVIEW_AUDIO_DIR=""
 fi
 echo 'Запускаю ContextIQ…'
-docker compose --profile local up --build --wait --wait-timeout 240
+"${COMPOSE[@]}" --profile local up --build --wait --wait-timeout 240
+if [[ "$MODELS_VERSION" == reviews-spectrum-* ]]; then
+  "${COMPOSE[@]}" --profile local exec -T ai-service python -m app.check_spectrum
+fi
 echo 'ContextIQ готов: http://localhost:5173'
 if [[ "${CONTEXTIQ_NO_BROWSER:-0}" != 1 ]]; then
   if [[ "$(uname -s)" == Darwin ]]; then open http://localhost:5173

@@ -49,10 +49,6 @@ public sealed record PythonAudioFeatures(
     [property: JsonRequired] double PeakAmplitude,
     [property: JsonRequired] double DominantFrequencyHz,
     [property: JsonRequired] double SpectralCentroidHz);
-public sealed record PythonHealth(
-    [property: JsonRequired] string Status,
-    [property: JsonRequired] string TextAnalysisMode,
-    [property: JsonRequired] string Version);
 public sealed record AnalysisResult(PythonAnalysis Analysis, string Mode);
 
 public static class PythonContract

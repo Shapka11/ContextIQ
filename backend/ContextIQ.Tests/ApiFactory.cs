@@ -31,6 +31,16 @@ public sealed class PythonStub : HttpMessageHandler
         HttpResponseMessage response;
         switch (request.RequestUri.AbsolutePath)
         {
+            case "/internal/reviews/text":
+                var review = await request.Content!.ReadFromJsonAsync<ReviewTextRequest>(CancellationToken.None);
+                response = Json(new ReviewResult(review!.Text, "mixed", ["complaint"], "high",
+                    "Повторное списание денег", null, "test-local-review-v1",
+                    Aspects: [new ReviewAspect("Оплата", "negative", review.Text)]));
+                break;
+            case "/internal/reviews/voice":
+                response = Json(new ReviewResult("Тестовая расшифровка", "mixed", ["complaint"], "high",
+                    "Повторное списание денег", null, "test-local-review-v1"));
+                break;
             case "/health":
                 response = Json(new PythonHealth("ok", "demo", "1.0.0"));
                 break;
@@ -69,9 +79,9 @@ public sealed class PythonStub : HttpMessageHandler
     public static HttpResponseMessage Json<T>(T value) => new(HttpStatusCode.OK) { Content = JsonContent.Create(value) };
 }
 
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public sealed class ApiFactory(string? persistentDatabasePath = null) : WebApplicationFactory<Program>
 {
-    private readonly string databasePath = Path.Combine(AppContext.BaseDirectory, $"test-{Guid.NewGuid():N}.db");
+    private readonly string databasePath = persistentDatabasePath ?? Path.Combine(AppContext.BaseDirectory, $"test-{Guid.NewGuid():N}.db");
     public PythonStub Python { get; } = new();
     public bool SimulateTransientDatabaseFailure { get; set; }
 
@@ -108,6 +118,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (!disposing) return;
         SqliteConnection.ClearAllPools();
-        foreach (var suffix in new[] { "", "-wal", "-shm" }) File.Delete(databasePath + suffix);
+        if (persistentDatabasePath is null)
+            foreach (var suffix in new[] { "", "-wal", "-shm" }) File.Delete(databasePath + suffix);
     }
 }

@@ -1,46 +1,42 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
-import {
-  Fingerprint,
-  History,
-  Moon,
-  ScanLine,
-  Sparkles,
-  Sun,
-  UserRound,
-} from 'lucide-react'
-import { motion } from 'motion/react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Brand } from './Brand'
-import { healthApi } from '../../api'
-import { useSession } from '../../hooks/useSession'
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
+import { Fingerprint, Moon, Sun, UserRound } from "lucide-react";
+import { motion } from "motion/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Brand } from "./Brand";
+import { healthApi } from "../../api";
+import { useSession } from "../../hooks/useSession";
 const links = [
-  { to: '/dashboard', label: 'Моё настроение', short: 'Сканер', icon: ScanLine },
-  { to: '/results', label: 'Мой вайб', short: 'Мой вайб', icon: Sparkles },
-  { to: '/history', label: 'История', short: 'История', icon: History },
-  { to: '/profile', label: 'Мой профиль', short: 'Профиль', icon: UserRound },
-]
+  {
+    to: "/cabinet",
+    label: "Рабочее пространство",
+    short: "Работа",
+    icon: UserRound,
+  },
+];
 export function AppLayout() {
-  const location = useLocation()
+  const location = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [location.pathname])
-  const token = useSession()
-  const client = useQueryClient()
-  const [light, setLight] = useState(() => localStorage.getItem('contextiq.theme') === 'light')
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+  const token = useSession();
+  const client = useQueryClient();
+  const [light, setLight] = useState(
+    () => localStorage.getItem("contextiq.theme") === "light",
+  );
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark'
-    localStorage.setItem('contextiq.theme', light ? 'light' : 'dark')
-  }, [light])
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    localStorage.setItem("contextiq.theme", light ? "light" : "dark");
+  }, [light]);
   useEffect(() => {
-    if (!token) client.clear()
-  }, [token, client])
+    if (!token) client.clear();
+  }, [token, client]);
   const health = useQuery({
-    queryKey: ['health'],
+    queryKey: ["health"],
     queryFn: ({ signal }) => healthApi.get(signal),
     retry: false,
     refetchInterval: 60_000,
-  })
+  });
   return (
     <div className="app-shell">
       <a href="#main" className="skip-link">
@@ -48,17 +44,18 @@ export function AppLayout() {
       </a>
       <aside className="sidebar">
         <Brand />
-        <div className="sidebar-caption">ТВОЁ ПРОСТРАНСТВО</div>
+        <div className="sidebar-caption">КОНТЕКСТ ОБРАТНОЙ СВЯЗИ</div>
         <nav aria-label="Основная навигация">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              className={({ isActive }) =>
+                `nav-item ${isActive ? "active" : ""}`
+              }
             >
               <Icon size={20} />
               {label}
-              {to === '/dashboard' && <span className="nav-spark">✦</span>}
             </NavLink>
           ))}
         </nav>
@@ -67,8 +64,8 @@ export function AppLayout() {
             <Fingerprint size={20} />
           </span>
           <div>
-            <strong>Твоё пространство</strong>
-            <small>Гостевая сессия</small>
+            <strong>ContextIQ</strong>
+            <small>Рабочее пространство</small>
           </div>
           <span className="status-dot" />
         </div>
@@ -76,34 +73,42 @@ export function AppLayout() {
       <div className="app-body">
         <header className="topbar">
           <div className="breadcrumb">
-            <Link to="/dashboard">Твоё пространство</Link> <span>/</span>{' '}
-            <strong>{links.find((l) => l.to === location.pathname)?.label ?? 'ContextIQ'}</strong>
+            <Link to="/cabinet">Рабочее пространство</Link> <span>/</span>{" "}
+            <strong>
+              {links.find((l) => l.to === location.pathname)?.label ??
+                "ContextIQ"}
+            </strong>
           </div>
           <Brand />
           <div className="topbar-right">
-            <span className={`connection ${health.isError ? 'offline' : ''}`}>
+            <span className={`connection ${health.isError ? "offline" : ""}`}>
               <span className="status-dot" />
               {health.isPending
-                  ? 'Подключаемся'
-                  : health.isError
-                    ? 'Сервис недоступен'
-                    : 'Анализ доступен'}
+                ? "Подключаемся"
+                : health.isError
+                  ? "Сервис недоступен"
+                  : "Анализ доступен"}
             </span>
             <button
               className="icon-button"
               onClick={() => setLight(!light)}
-              aria-label={light ? 'Тёмная тема' : 'Светлая тема'}
+              aria-label={light ? "Тёмная тема" : "Светлая тема"}
             >
               {light ? <Moon size={19} /> : <Sun size={19} />}
             </button>
-            <Link to="/profile" className="avatar small" aria-label="Мой профиль">
-              Г
+            <Link
+              to="/cabinet"
+              className="avatar small"
+              aria-label="Рабочее пространство"
+            >
+              C
             </Link>
           </div>
         </header>
         {!token && (
           <div className="demo-banner">
-            Сессия недоступна или истекла. <Link to="/">Начать новую сессию →</Link>
+            Сессия недоступна или истекла.{" "}
+            <Link to="/">Начать новую сессию →</Link>
           </div>
         )}
         <main id="main" className="main-content">
@@ -135,5 +140,5 @@ export function AppLayout() {
         </nav>
       </div>
     </div>
-  )
+  );
 }

@@ -131,7 +131,7 @@ export interface VoiceInput {
 export interface Health {
   status: string
   database: string
-  python: { status: string; textAnalysisMode: string; version: string } | null
+  python: { status: string; textAnalysisMode: string; version: string; reviewModel?: string | null } | null
 }
 export interface ProblemDetails {
   title?: string
@@ -140,3 +140,5 @@ export interface ProblemDetails {
   traceId?: string
 }
 export type Goal = 'support' | 'change'
+
+export * from './feedback'

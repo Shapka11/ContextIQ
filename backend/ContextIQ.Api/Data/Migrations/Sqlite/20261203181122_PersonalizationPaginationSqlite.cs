@@ -60,7 +60,7 @@ namespace ContextIQ.Api.Data.Migrations.Sqlite
                 nullable: false,
                 defaultValue: "[]");
 
-            migrationBuilder.Sql("UPDATE \"Recommendations\" SET \"DisplayedAt\" = \"CreatedAt\"");
+            migrationBuilder.Sql("UPDATE \"Recommendations\" SET \"DisplayedAt\" = \"CreatedAt\";");
 
             migrationBuilder.CreateTable(
                 name: "AnalysisFeedbacks",

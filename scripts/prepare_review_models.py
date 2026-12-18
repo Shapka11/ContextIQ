@@ -56,24 +56,14 @@ def prepare(archive=None, force=False):
     if archive or force or (not bundled.exists() and not neural.exists() and (models / "manifest.json").exists()):
         from scripts.restore_weights import restore
         return restore(archive, force)
-    if bundled.is_file():
+    if bundled.is_file() and not neural.is_file():
         models.mkdir(parents=True, exist_ok=True)
-        with bundled.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if not valid(neural, digest):
-            from ml.review_network import ReviewNetwork
-            if ReviewNetwork(bundled).spectrum is None:
-                raise ValueError("В модели отсутствует спектр эмоций")
-            with tempfile.TemporaryDirectory(dir=models) as tmp:
-                staged = Path(tmp) / neural.name
-                shutil.copyfile(bundled, staged)
-                if neural.exists():
-                    with neural.open("rb") as stream:
-                        old = hashlib.file_digest(stream, "sha256").hexdigest()
-                    backup = models / f"review-neural-{old}.pt"
-                    if not backup.exists():
-                        shutil.copyfile(neural, backup)
-                staged.replace(neural)
+        from ml.review_network import ReviewNetwork
+        ReviewNetwork(bundled)
+        with tempfile.TemporaryDirectory(dir=models) as tmp:
+            staged = Path(tmp) / neural.name
+            shutil.copyfile(bundled, staged)
+            staged.replace(neural)
     asr = ROOT / ".local/asr"
     choice = os.environ.get("ASR_MODEL", "auto")
     if choice == "auto":

@@ -4,6 +4,7 @@ const AppLayout = lazy(() =>
   import('../components/layout/AppLayout').then((module) => ({ default: module.AppLayout })),
 )
 const ReviewsPage = lazy(() => import('../pages/Workspace').then(m => ({ default: m.Workspace })))
+const PublicFeedbackPage = lazy(() => import('../features/collection/PublicFeedbackPage'))
 const WelcomePage = lazy(() => import('../pages/WelcomePage'))
 const OnboardingPage = lazy(() => import('../pages/OnboardingPage'))
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
       </EmptyState>
     ),
   },
+  { path: '/f/:token', element: <PublicFeedbackPage /> },
   { path: '/cabinet', element: <ReviewsPage /> },
   { path: '/welcome', element: <WelcomePage /> },
   { path: '/onboarding', element: <OnboardingPage /> },

@@ -11,23 +11,29 @@ export class ApiError extends Error {
 }
 const messages: Record<number, string> = {
   400: 'Проверьте введённые данные.',
-  401: 'Гостевая сессия завершилась. Начните новую на стартовой странице.',
+  401: 'Сессия завершилась. Войдите в аккаунт снова.',
   403: 'Нет доступа к этим данным.',
   404: 'Данные не найдены.',
+  409: 'Запись с таким идентификатором уже существует с другими данными.',
   413: 'Запись слишком большая. Максимум 20 МиБ.',
   422: 'Не удалось прочитать запись. Нужен корректный PCM WAV.',
   429: 'Слишком много запросов. Попробуйте через минуту.',
   502: 'Сервис анализа вернул ошибку. Попробуйте позже.',
   503: 'Анализ сейчас недоступен. Повторите запрос через некоторое время.',
 }
-export async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
+type HttpOptions = RequestInit & { anonymous?: boolean; emptyResponse?: boolean };
+export async function http<T>(path: string, {
+  anonymous = false,
+  emptyResponse = false,
+  ...options
+}: HttpOptions = {}): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), path.split('?')[0].endsWith('/voice') ? 220_000 : 65_000)
   const abort = () => controller.abort()
   options.signal?.addEventListener('abort', abort, { once: true })
   if (options.signal?.aborted) controller.abort()
   const headers = new Headers(options.headers)
-  const session = sessionStore.get()
+  const session = anonymous ? null : sessionStore.get()
   if (session) headers.set('Authorization', `Bearer ${session.token}`)
   if (options.body && !(options.body instanceof FormData))
     headers.set('Content-Type', 'application/json')
@@ -47,7 +53,7 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
     }
     const expiresAt = response.headers.get('X-Session-Expires')
     if (expiresAt && session && sessionStore.get()?.token === session.token) sessionStore.set({ ...session, expiresAt })
-    if (response.status === 204) return undefined as T
+    if (emptyResponse || response.status === 204) return undefined as T
     return (await response.json()) as T
   } catch (error) {
     if (error instanceof ApiError) throw error
